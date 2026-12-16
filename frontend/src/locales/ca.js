@@ -1,5 +1,8 @@
 // Catalan UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Choose AI for this request": "Tria la IA per a aquesta petició",
+  "the AI you choose": "la IA que triïs",
+  "Let users choose AI per request": "Permet triar la IA per a cada petició",
   "Routine or exercise": "Rutina o exercici",
   "From history": "De l’historial",
   "Already in the library": "Already in the library",

@@ -1,5 +1,8 @@
 // Bengali UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Choose AI for this request": "এই অনুরোধের জন্য এআই বেছে নিন",
+  "the AI you choose": "আপনার পছন্দের এআই",
+  "Let users choose AI per request": "প্রতি অনুরোধে এআই বেছে নিতে দিন",
   "Routine or exercise": "রুটিন বা ব্যায়াম",
   "From history": "ইতিহাস থেকে",
   "Already in the library": "Already in the library",

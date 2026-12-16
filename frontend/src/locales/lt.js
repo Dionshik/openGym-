@@ -1,5 +1,8 @@
 // Lithuanian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Choose AI for this request": "Pasirinkite DI šiai užklausai",
+  "the AI you choose": "pasirinktam DI",
+  "Let users choose AI per request": "Leisti rinktis DI kiekvienai užklausai",
   "Routine or exercise": "Programa arba pratimas",
   "From history": "Iš istorijos",
   "Already in the library": "Already in the library",

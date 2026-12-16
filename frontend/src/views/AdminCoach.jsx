@@ -5,7 +5,7 @@ import { api } from '../lib/api.js'
 import Icon from '../components/Icon.jsx'
 import { Button, Switch, TextArea, TextField } from '../components/ui.jsx'
 import { confirmSheet } from '../sheets.jsx'
-import { useLang } from '../lib/i18n.js'
+import { t, useLang } from '../lib/i18n.js'
 import { adminT } from '../lib/admin-i18n.js'
 import { COACH_GROUP_COPY, credentialHint, credentialLabel, failureTitle, SETUP_TOKEN_RISK } from '../lib/admin-coach-i18n.js'
 export { COACH_GROUP_COPY, credentialHint, credentialLabel, failureTitle, SETUP_TOKEN_RISK } from '../lib/admin-coach-i18n.js'
@@ -151,6 +151,7 @@ export default function AdminCoach() {
   </div>
 
   const meta = d.providers.find(p => p.id === d.provider) || {}
+  const gemini = d.providers.find(p => p.id === 'gemini')
   const authState = d.auth?.state
   // An endpoint that answers with a login prompt is not "optional — none saved": the proxy in
   // front of it wants a username and password, or did not take the one that is filed.
@@ -397,6 +398,33 @@ export default function AdminCoach() {
         </div>
       </Step>
 
+      {gemini && d.authMode === 'instance' && ['compatible', 'gemini'].includes(d.provider) &&
+        <div className="adm-fold" style={{ padding: 14 }}>
+          <div className="adm-kv">
+            <b>{t('Let users choose AI per request')}</b>
+            <Switch aria-label={t('Let users choose AI per request')} checked={!!d.chooseProvider}
+              disabled={busy || (!d.pairReady && !d.chooseProvider)} onChange={chooseProvider => patch({ chooseProvider })} />
+          </div>
+          <div className="adm-hint">{adminT('Configure both the compatible endpoint and Gemini. Scheduled reviews use the main provider.')}</div>
+          {d.provider === 'compatible' && <>
+            <div className="adm-field">
+              <label htmlFor="gemini-alt-model">{gemini.label} · {adminT('Model')}</label>
+              <TextField id="gemini-alt-model" key={d.models?.gemini || 'default'} defaultValue={d.models?.gemini || gemini.defaultModel}
+                onBlur={e => {
+                  const value = e.target.value.trim() || gemini.defaultModel
+                  if (value !== (d.models?.gemini || gemini.defaultModel)) patch({ geminiModel: value })
+                  e.target.value = value
+                }} />
+            </div>
+            <div className="adm-actions">
+              <Button size="sm" variant="tinted" icon="key" disabled={busy}
+                onClick={() => openSheet(close => <ApiKeySheet close={close} onDone={load} provider={gemini.id} label={gemini.label} placeholder={gemini.keyPlaceholder} />)}>
+                {gemini.label} · {gemini.connected ? adminT('Replace key') : adminT('Add API key')}
+              </Button>
+            </div>
+          </>}
+        </div>}
+
       {/* ---------- advanced ---------- */}
       <details className="adm-fold">
         <summary>{adminT('Advanced')}{' '}<Icon name="chevronRight" className="chev" /></summary>
@@ -492,7 +520,7 @@ export default function AdminCoach() {
           <div className="adm-group-t">{adminT('Recent jobs')}</div>
           {d.recent?.length ? <div className="adm-log">
             {d.recent.slice(0, 10).map((e, i) => <div key={i} className="adm-log-row">
-              <span>{adminT(KIND_LABEL[e.kind] || "Review")}{e.trigger === 'scheduled' ? ' · ' + adminT('scheduled') : ''} · <span style={{ color: e.outcome === 'failed' ? "var(--red)" : e.outcome === 'ready' ? "var(--acc-ink)" : "var(--label-2)" }}>{adminT(e.outcome === 'failed' ? 'failed' : e.outcome === 'ready' ? 'ready' : e.outcome)}</span>{e.ms ? ' · ' + adminT('{0} s', Math.round(e.ms / 1000)) : ''}</span>
+              <span>{adminT(KIND_LABEL[e.kind] || "Review")}{e.provider && ' · ' + (d.providers.find(p => p.id === e.provider)?.label || e.provider)}{e.trigger === 'scheduled' ? ' · ' + adminT('scheduled') : ''} · <span style={{ color: e.outcome === 'failed' ? "var(--red)" : e.outcome === 'ready' ? "var(--acc-ink)" : "var(--label-2)" }}>{adminT(e.outcome === 'failed' ? 'failed' : e.outcome === 'ready' ? 'ready' : e.outcome)}</span>{e.ms ? ' · ' + adminT('{0} s', Math.round(e.ms / 1000)) : ''}</span>
               <span className="when">{rel(e.at)}</span>
             </div>)}
           </div> : <div className="adm-empty">{adminT('No jobs yet.')}</div>}
@@ -604,14 +632,14 @@ function SetupTokenSheet({ close, onDone, label }) {
   </>
 }
 
-function ApiKeySheet({ close, onDone, label, placeholder, optional }) {
+function ApiKeySheet({ close, onDone, label, placeholder, optional, provider }) {
   const toast = useUI(s => s.toast)
   const [key, setKey] = useState('')
   const [busy, setBusy] = useState(false)
   const save = async () => {
     setBusy(true)
     try {
-      const r = await api('/api/admin/coach/connect', { method: 'POST', body: JSON.stringify({ type: 'apikey', token: key.trim() }) })
+      const r = await api('/api/admin/coach/connect', { method: 'POST', body: JSON.stringify({ provider, type: 'apikey', token: key.trim() }) })
       toast(r.test?.ok ? adminT("Key saved and tested") : adminT("Key saved"))
       close(); onDone()
     } catch (e) { toast(e.message); setBusy(false) }

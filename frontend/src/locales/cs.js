@@ -1,5 +1,8 @@
 // Czech UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Choose AI for this request": "Vyberte AI pro tento požadavek",
+  "the AI you choose": "vámi zvolené AI",
+  "Let users choose AI per request": "Povolit výběr AI pro každý požadavek",
   "Routine or exercise": "Rutina nebo cvik",
   "From history": "Z historie",
   "Already in the library": "Already in the library",

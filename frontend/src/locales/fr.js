@@ -1,5 +1,8 @@
 // French UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Choose AI for this request": "Choisir l’IA pour cette demande",
+  "the AI you choose": "l’IA de votre choix",
+  "Let users choose AI per request": "Autoriser le choix de l’IA à chaque demande",
   "Routine or exercise": "Routine ou exercice",
   "From history": "De l’historique",
   "Already in the library": "Already in the library",

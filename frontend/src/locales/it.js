@@ -2,6 +2,9 @@
 export const metadata = { description: 'Diario personale di allenamento e peso corporeo' }
 
 export default {
+  "Choose AI for this request": "Scegli l’IA per questa richiesta",
+  "the AI you choose": "l’IA che scegli",
+  "Let users choose AI per request": "Consenti di scegliere l’IA per ogni richiesta",
   "Routine or exercise": "Scheda o esercizio",
   "From history": "Dalla cronologia",
   "Already in the library": "Already in the library",

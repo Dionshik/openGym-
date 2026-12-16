@@ -1,5 +1,8 @@
 // Arabic UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Choose AI for this request": "اختر الذكاء الاصطناعي لهذا الطلب",
+  "the AI you choose": "خدمة الذكاء الاصطناعي التي تختارها",
+  "Let users choose AI per request": "السماح باختيار الذكاء الاصطناعي لكل طلب",
   "Routine or exercise": "برنامج أو تمرين",
   "From history": "من السجل",
   "Already in the library": "Already in the library",

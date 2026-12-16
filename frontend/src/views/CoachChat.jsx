@@ -70,6 +70,7 @@ export default function CoachChat() {
   const [busy, setBusy] = useState(false)
   const endRef = useRef(null)
   const prevJob = useRef(null)
+  const sentMessage = useRef(null)
   const coachMode = coachLocal?.mode
 
   const ok = gate.ok
@@ -97,6 +98,11 @@ export default function CoachChat() {
     const mine = awaitedJob()
     const endedUnseen = !was && !!mine && last?.id === mine
     if (!was && !endedUnseen) return
+    const sent = sentMessage.current
+    if (sent && sent.id === last?.id) {
+      if (last.outcome === 'failed' && sent.uid === user?.id) setText(draft => draft || sent.text)
+      sentMessage.current = null
+    }
     settleAwaited(was ? was.id : mine)
     const ms = was?.startedAt ? Date.now() - was.startedAt : 0
     update(s => {
@@ -169,6 +175,7 @@ export default function CoachChat() {
       // review the whole plan. A review is the chip and the menu's, as it always was.
       if (live?.kind === 'create' || !(S.routines || []).length) await refinePlan(msg)
       else await askCoach(msg)
+      sentMessage.current = { id: awaitedJob(), uid: user?.id, text: msg }
       update(s => appendChat(s, { role: 'user', kind: 'text', text: msg }))
       setText('')
       setExpanded(false)

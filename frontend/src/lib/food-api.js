@@ -11,6 +11,7 @@ import { DEMO } from './demo.js'
 import { MOBILE } from './mobile.js'
 import { t } from './i18n.js'
 import { useStore } from '../store/useStore.js'
+import { lookupSelection } from './coach-api.js'
 import { FOOD_ERRORS } from './food-ai.js'
 
 const POLL_MS = 2000
@@ -33,6 +34,7 @@ export async function runFood(req, { signal, onWait } = {}) {
   if (DEMO) return (await import('./coach-demo.js')).demoFood(body)
   if (LOCAL()) return (await import('./coach-local.js')).localFood(useStore.getState().S, body)
 
+  body.selection = await lookupSelection(!!body.image, signal)
   let job
   try { job = (await api('/api/coach/food', { method: 'POST', body: JSON.stringify(body) })).job }
   catch (e) { throw fail(e.data?.code || (e.status ? 'internal' : 'network')) }

@@ -1,5 +1,8 @@
 // Russian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Choose AI for this request": "Кому отправить запрос?",
+  "the AI you choose": "выбранному ИИ",
+  "Let users choose AI per request": "Разрешить выбор ИИ для каждого запроса",
   "Routine or exercise": "Программа или упражнение",
   "From history": "Из истории",
   "Already in the library": "Уже есть в каталоге",

@@ -12,7 +12,7 @@ import { MOBILE } from './mobile.js'
 import { t } from './i18n.js'
 import { todayISO } from './format.ts'
 import { useStore } from '../store/useStore.js'
-import { lookupErrorText } from './coach-api.js'
+import { lookupErrorText, lookupSelection } from './coach-api.js'
 
 const POLL_MS = 2000
 const MAX_WAIT_MS = 30 * 60000      // a ceiling of last resort; the server's own budget ends the job first
@@ -38,8 +38,9 @@ export async function readWorkoutText(text, { signal, onWait } = {}) {
   if (DEMO) return kept(await (await import('./coach-demo.js')).demoLogText(text, today))
   if (LOCAL()) return kept(await (await import('./coach-local.js')).localLogText(useStore.getState().S, text, today, { signal }))
 
+  const selection = await lookupSelection(false, signal)
   let job
-  try { job = (await api('/api/coach/logtext', { method: 'POST', body: JSON.stringify({ text: String(text || ''), today }) })).job }
+  try { job = (await api('/api/coach/logtext', { method: 'POST', body: JSON.stringify({ selection, text: String(text || ''), today }) })).job }
   catch (e) { throw fail(e.data?.code || (e.status ? 'internal' : 'network')) }
 
   const cancel = () => {

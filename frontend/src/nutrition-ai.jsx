@@ -49,7 +49,7 @@ function useProvider() {
   const config = useStore(s => s.config)
   const [info, setInfo] = useState(null)
   useEffect(() => { let on = true; disclosure().then(d => { if (on) setInfo(d) }).catch(() => {}); return () => { on = false } }, [])
-  return { name: info?.host || info?.providerLabel || config?.coach?.providerLabel || t('the configured AI provider'), own: info?.payer === 'you' }
+  return { name: info?.choices?.length ? t('the AI you choose') : info?.host || info?.providerLabel || config?.coach?.providerLabel || t('the configured AI provider'), own: info?.payer === 'you' }
 }
 // Recorded on the profile and pushed before the request: the server reads the go-ahead from its
 // own copy of the state, not from the request that needs it.

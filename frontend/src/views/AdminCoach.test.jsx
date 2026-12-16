@@ -808,3 +808,20 @@ describe('AdminCoach — readiness and the step count', () => {
     expect(btn('Add API key')).toBeTruthy()
   })
 })
+
+it('adds Gemini to a compatible server and enables the picker without switching defaults', async () => {
+  const providers = [...PROVIDERS, { id: 'gemini', label: 'Google Gemini', defaultModel: 'gem-text' }]
+  mocks.routes['/api/admin/coach'] = status({ provider: 'compatible', providers, baseUrl: 'https://localai.test', pairReady: false })
+  await mount()
+  const toggle = () => host.querySelector('[aria-label="Let users choose AI per request"]')
+  expect(toggle().disabled).toBe(true)
+  await tap(btn('Google Gemini · Add API key'))
+  await openLastSheet()
+  await blurWith(sheetFields()[0], 'mock-key')
+  mocks.routes['/api/admin/coach'].pairReady = true
+  await tap(sheetBtn('Save key'))
+  expect(sent('/api/admin/coach/connect')[0].body).toEqual({ provider: 'gemini', type: 'apikey', token: 'mock-key' })
+  await blurWith(host.querySelector('#gemini-alt-model'), 'gem-lite')
+  await tap(toggle())
+  expect(sent('/api/admin/coach/config').map(r => r.body)).toEqual([{ geminiModel: 'gem-lite' }, { chooseProvider: true }])
+})

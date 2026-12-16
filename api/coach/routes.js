@@ -96,6 +96,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
         // host before anything is sent there, and a compatible endpoint is only nameable by it.
         // Never the path, and the base URL cannot carry credentials (validateBaseUrl).
         host: hostOf(baseUrlFor(cfg.provider, cfg)),
+        ...(cfg.chooseProvider ? { choices: cfgStore.manualChoices(cfg) } : {}),
         categories: DATA_CATEGORIES,
         // Off unless the profile switches each on; never part of the consent above.
         optional: EXTRA_CATEGORIES,
@@ -118,6 +119,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
         // enforced (it is the one place that already loads config for every job). This slice is
         // only a sanity ceiling so an oversized string is not carried further than it has to be.
         const job = jobs.enqueue(user.id, {
+          selection: body.selection,
           kind: 'create',
           intake: body.intake || null,
           lang: body.lang,
@@ -132,6 +134,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       const body = await readBody(req);
       try {
         const job = jobs.enqueue(user.id, {
+          selection: body.selection,
           kind: 'review',
           lang: body.lang,
           note: body.note ? String(body.note).slice(0, cfgStore.MAX_MESSAGE_LEN_CEILING) : null,
@@ -146,7 +149,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       const user = guard(req, res); if (!user) return;
       const body = await readBody(req);
       try {
-        const job = jobs.enqueue(user.id, { kind: 'debrief', lang: body.lang, workoutId: body.workoutId ? String(body.workoutId).slice(0, 40) : null });
+        const job = jobs.enqueue(user.id, { selection: body.selection, kind: 'debrief', lang: body.lang, workoutId: body.workoutId ? String(body.workoutId).slice(0, 40) : null });
         json(res, 202, { job });
       } catch (e) { failEnqueue(res, e); }
     },
@@ -160,6 +163,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       if (!text) return json(res, 400, { error: 'a question is required', code: 'invalid' });
       try {
         const job = jobs.enqueue(user.id, {
+          selection: body.selection,
           kind: 'ask',
           lang: body.lang,
           note: text.slice(0, cfgStore.MAX_MESSAGE_LEN_CEILING),
@@ -184,6 +188,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       }
       try {
         const job = jobs.enqueue(user.id, {
+          selection: body.selection,
           kind: 'adapt',
           lang: body.lang,
           note: typeof body.text === 'string' && body.text.trim() ? body.text.trim().slice(0, cfgStore.MAX_MESSAGE_LEN_CEILING) : null,
@@ -215,7 +220,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       const user = guard(req, res); if (!user) return;
       const body = await readBody(req);
       try {
-        json(res, 200, await jobs.match(user.id, body.text));
+        json(res, 200, await jobs.match(user.id, body.text, body.selection));
       } catch (e) {
         if (!(e instanceof jobs.CoachError)) throw e;
         json(res, LOOKUP_HTTP[e.code] || HTTP_FOR[e.code] || 400, {
@@ -233,7 +238,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       const user = guard(req, res); if (!user) return;
       const body = await readBody(req);
       try {
-        json(res, 202, { job: foodJobs.start(user.id, { kind: body.kind, caption: body.caption, image: body.image, context: body.context, lang: body.lang }), cap: jobs.foodCapState(user.id) });
+        json(res, 202, { job: foodJobs.start(user.id, { selection: body.selection, kind: body.kind, caption: body.caption, image: body.image, context: body.context, lang: body.lang }), cap: jobs.foodCapState(user.id) });
       } catch (e) {
         if (!(e instanceof jobs.CoachError)) throw e;
         json(res, FOOD_HTTP[e.code] || HTTP_FOR[e.code] || 400, { error: FOOD_ERROR[e.code] || USER_ERROR[e.code] || 'the request could not be started', code: e.code });
@@ -258,7 +263,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       const user = guard(req, res); if (!user) return;
       const body = await readBody(req);
       try {
-        json(res, 202, { job: logtextJobs.start(user.id, { text: body.text, today: body.today }), cap: jobs.matchCapState(user.id) });
+        json(res, 202, { job: logtextJobs.start(user.id, { selection: body.selection, text: body.text, today: body.today }), cap: jobs.matchCapState(user.id) });
       } catch (e) {
         if (!(e instanceof jobs.CoachError)) throw e;
         json(res, (e.code === 'empty' ? 400 : HTTP_FOR[e.code]) || 400, { error: LOGTEXT_ERROR[e.code] || USER_ERROR[e.code] || 'the request could not be started', code: e.code });
@@ -315,6 +320,8 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       const today = new Date().toISOString().slice(0, 10);
       json(res, 200, {
         disabledByEnv: cfgStore.COACH_DISABLED,
+        chooseProvider: cfg.chooseProvider === true,
+        pairReady: cfgStore.providerPair(cfg).length === 2,
         enabled: !!cfg.enabled,
         provider: cfg.provider,
         providers: Object.entries(cfgStore.PROVIDERS).map(([id, p]) => ({
@@ -373,7 +380,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
         jobsToday: cfg.daily?.date === today ? cfg.daily.count : 0,
         lastSuccess: cfgStore.lastSuccess(),
         lastError: cfgStore.lastError(),
-        recent: log.slice(-20).reverse().map(e => ({ at: e.at, kind: e.kind, trigger: e.trigger, outcome: e.outcome, errorClass: e.errorClass, ms: e.ms }))
+        recent: log.slice(-20).reverse().map(e => ({ at: e.at, kind: e.kind, provider: e.provider, trigger: e.trigger, outcome: e.outcome, errorClass: e.errorClass, ms: e.ms }))
       });
     },
 
@@ -392,6 +399,17 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       if (body.model !== undefined) {
         patch.models = { ...current.models };
         if (body.model) patch.models[target] = String(body.model).slice(0, 80); else delete patch.models[target];
+      }
+      if (body.geminiModel !== undefined) {
+        const model = typeof body.geminiModel === 'string' ? body.geminiModel.trim() : '';
+        if (!model || model.length > 80) return json(res, 400, { error: 'invalid Gemini model' });
+        patch.models = { ...(patch.models || current.models), gemini: model };
+      }
+      if (body.chooseProvider !== undefined) {
+        patch.chooseProvider = body.chooseProvider === true;
+        if (patch.chooseProvider && !cfgStore.providerPair({ ...current, ...patch }).length) {
+          return json(res, 400, { error: 'configure both providers first' });
+        }
       }
       if (body.visionModel !== undefined) {
         patch.visionModels = { ...current.visionModels };

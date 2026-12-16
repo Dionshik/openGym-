@@ -1,5 +1,8 @@
 // Persian UI strings. Keys are the English source strings.
 export default {
+  "Choose AI for this request": "هوش مصنوعی این درخواست را انتخاب کنید",
+  "the AI you choose": "هوش مصنوعی منتخب شما",
+  "Let users choose AI per request": "انتخاب هوش مصنوعی برای هر درخواست",
   "Routine or exercise": "برنامه یا حرکت",
   "From history": "از تاریخچه",
   "Already in the library": "Already in the library",

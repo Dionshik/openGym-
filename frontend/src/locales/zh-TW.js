@@ -1,4 +1,7 @@
 export default {
+  "Choose AI for this request": "選擇本次請求使用的 AI",
+  "the AI you choose": "你選擇的 AI",
+  "Let users choose AI per request": "允許使用者每次選擇 AI",
   "Routine or exercise": "課表或動作",
   "From history": "從歷史紀錄",
   "Already in the library": "Already in the library",

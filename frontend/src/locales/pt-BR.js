@@ -4,6 +4,9 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  "Choose AI for this request": "Escolha a IA para esta solicitação",
+  "the AI you choose": "a IA que você escolher",
+  "Let users choose AI per request": "Permitir escolher a IA a cada solicitação",
   "Routine or exercise": "Rotina ou exercício",
   "From history": "Do histórico",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---

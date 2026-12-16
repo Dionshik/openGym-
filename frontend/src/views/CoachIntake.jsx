@@ -100,7 +100,7 @@ export default function CoachIntake() {
     // data-sharing sheet asks before the first request (lib/coach-api.js ensureAiConsent). The
     // yes counts for that provider and host too, so a first-timer is asked once, not twice.
     // Only when the disclosure arrived: a screen that could not say where to is not a yes to it.
-    const target = !DEMO && consentTarget(info, coachVia())
+    const target = !DEMO && !info?.choices?.length && consentTarget(info, coachVia())
     if (target && !target.local) allowAi(target).catch(() => {})
     update(s => { s.coach = { ...(s.coach || emptyCoach()), consent: { agreedAt: new Date().toISOString(), version: CONSENT_VERSION } } })
     if (reconsentOnly) nav('/coach', { replace: true })
@@ -272,7 +272,7 @@ function Consent({ onAgree, onDecline }) {
   useEffect(() => { disclosure().then(setInfo).catch(() => {}) }, [])
   const who = info?.payer === 'you'
     ? t('Sent straight to {0} with your own API key. You pay for every request.', info.host || info.providerLabel)
-    : t('Sent to {0}, running on this server under the instance owner’s account.', (info?.provider === 'compatible' && info.host) || info?.providerLabel || config?.coach?.providerLabel || t('the configured AI provider'))
+    : t('Sent to {0}, running on this server under the instance owner’s account.', info?.choices?.length ? t('the AI you choose') : (info?.provider === 'compatible' && info.host) || info?.providerLabel || config?.coach?.providerLabel || t('the configured AI provider'))
   return <>
     <div className="ob-eyebrow">{t('Before we start')}</div>
     <h1 className="ob-h">{t('Meet the Coach')}</h1>

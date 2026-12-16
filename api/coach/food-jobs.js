@@ -70,7 +70,7 @@ export function start(uid, req = {}) {
   if (kind === 'label' && !image) throw new CoachError('noimage', 'a label needs a photograph');
   if (kind === 'meal' && !image && !caption) throw new CoachError('empty', 'nothing to read');
 
-  const cfg = cfgStore.load();
+  const cfg = jobs.requestConfig(req.selection);
   const adapter = adapterFor(cfg.provider);
   if (!adapter) throw new CoachError('off', 'the Coach is not set up on this instance');
   if (image && adapter.images !== true) throw new CoachError('novision', 'this provider cannot read pictures');
@@ -78,7 +78,7 @@ export function start(uid, req = {}) {
 
   // The same gates as every other provider call — whose account pays, the privilege drop — with
   // the go-ahead that covers this and nothing else (`foodConsent`).
-  const S = jobs.admit(uid, { food: true });
+  const S = jobs.admit(uid, { food: true, cfg });
   const caps = cfg.caps || {};
   const { used, limit } = jobs.foodCapState(uid);
   if (limit > 0 && used >= limit) throw new CoachError('cap', 'daily limit reached');
@@ -86,7 +86,7 @@ export function start(uid, req = {}) {
   jobs.bumpFoodDaily(uid);
 
   const id = crypto.randomBytes(9).toString('hex');
-  const job = { id, uid, kind, state: 'queued', startedAt: Date.now(), ctl: new AbortController() };
+  const job = { id, uid, provider: cfg.provider, selection: req.selection, kind, state: 'queued', startedAt: Date.now(), ctl: new AbortController() };
   store.set(id, job);
   active.set(uid, id);
   const payload = buildFoodPayload(kind, { caption, context: req.context, lang: req.lang || S?.lang || 'en', hasPhoto: !!image });
@@ -116,7 +116,7 @@ function end(job, { result = null, code = null, detail = null }) {
   if (active.get(job.uid) === job.id) active.delete(job.uid);
   // Counts and outcomes only, as for every other call: what was photographed is not logged.
   cfgStore.logJob({
-    at: new Date().toISOString(), uid: job.uid, kind: job.kind, trigger: 'manual',
+    at: new Date().toISOString(), uid: job.uid, provider: job.provider, kind: job.kind, trigger: 'manual',
     outcome: result ? 'ready' : 'failed', errorClass: code, ms: job.endedAt - job.startedAt, detail: detail || null
   });
 }
@@ -124,12 +124,13 @@ function end(job, { result = null, code = null, detail = null }) {
 async function run({ job, payload, image }) {
   if (job.endedAt) return;                       // cancelled while it waited
   job.state = 'running';
-  const cfg = cfgStore.load();
+  const cfg = jobs.queuedConfig(job);
+  if (!cfg || cfg.provider !== job.provider) return end(job, { code: 'off' });
   const adapter = adapterFor(cfg.provider);
   if (!adapter || !cfgStore.isEnabled()) return end(job, { code: 'off' });
   const jobDir = adapter.spawns === false ? null : fs.mkdtempSync(path.join(os.tmpdir(), 'coach-'));
   try {
-    const env = cfgStore.jobEnv(jobDir || os.tmpdir(), cfgStore.credentialFor(job.uid));
+    const env = cfgStore.jobEnv(jobDir || os.tmpdir(), cfgStore.credentialFor(job.uid, cfg), cfg);
     jobs.prepareJobDir(jobDir);
     const attempt = await runPipeline({
       adapter, cfg, kind: job.kind, payload,

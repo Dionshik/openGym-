@@ -1,5 +1,8 @@
 // Finnish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Choose AI for this request": "Valitse tekoäly tälle pyynnölle",
+  "the AI you choose": "valitsemallesi tekoälylle",
+  "Let users choose AI per request": "Salli tekoälyn valinta jokaiselle pyynnölle",
   "Routine or exercise": "Ohjelma tai liike",
   "From history": "Historiasta",
   "Already in the library": "Already in the library",

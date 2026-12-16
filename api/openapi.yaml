@@ -353,6 +353,7 @@ paths:
                         type: string
                         description: Provider id, e.g. `anthropic`, `compatible`, `fixture`.
                       providerLabel: { type: string, description: Human-readable provider name. }
+                      chooseProvider: { type: boolean, description: Manual requests can choose a destination. }
                       authMode:
                         type: string
                         enum: [instance, profile]
@@ -4839,6 +4840,17 @@ paths:
                       Host the provider's requests go to (an HTTPS provider's base URL, host and
                       port only), or null for a runtime provider. The app asks the user once per
                       provider and host before the first request.
+                  choices:
+                    type: array
+                    description: Manual choices when the admin enables both providers.
+                    items:
+                      type: object
+                      properties:
+                        provider: { type: string }
+                        host: { type: string }
+                        providerLabel: { type: string }
+                        model: { type: string }
+                        visionModel: { type: string }
                   categories:
                     type: array
                     items: { type: string, enum: [plan, training, bodyweight, profile, prefs] }
@@ -4891,6 +4903,7 @@ paths:
             schema:
               type: object
               properties:
+                selection: { $ref: '#/components/schemas/CoachSelection' }
                 intake:
                   $ref: '#/components/schemas/CoachIntake'
                 refine:
@@ -4930,6 +4943,7 @@ paths:
             schema:
               type: object
               properties:
+                selection: { $ref: '#/components/schemas/CoachSelection' }
                 note:
                   type: string
                   maxLength: 4000
@@ -4969,6 +4983,7 @@ paths:
               type: object
               required: [text]
               properties:
+                selection: { $ref: '#/components/schemas/CoachSelection' }
                 text:
                   type: string
                   description: The question. Cut at the instance's message length.
@@ -5009,6 +5024,7 @@ paths:
               type: object
               required: [today, entry]
               properties:
+                selection: { $ref: '#/components/schemas/CoachSelection' }
                 today:
                   type: object
                   description: The session running on the device (`entries` with their sets).
@@ -5055,6 +5071,7 @@ paths:
             schema:
               type: object
               properties:
+                selection: { $ref: '#/components/schemas/CoachSelection' }
                 workoutId:
                   oneOf: [{ type: string, maxLength: 40 }, { type: 'null' }]
                   description: The workout to read; null or absent means the latest.
@@ -5184,6 +5201,7 @@ paths:
               type: object
               required: [text]
               properties:
+                selection: { $ref: '#/components/schemas/CoachSelection' }
                 text: { type: string, description: What the user typed. }
       responses:
         '200':
@@ -5239,6 +5257,7 @@ paths:
               type: object
               required: [kind]
               properties:
+                selection: { $ref: '#/components/schemas/CoachSelection' }
                 kind: { type: string, enum: [meal, label, suggest] }
                 caption: { type: string, maxLength: 300 }
                 image:
@@ -5337,6 +5356,7 @@ paths:
               type: object
               required: [text]
               properties:
+                selection: { $ref: '#/components/schemas/CoachSelection' }
                 text: { type: string, maxLength: 1500 }
                 today:
                   type: string
@@ -5536,6 +5556,8 @@ paths:
               type: object
               properties:
                 enabled: { type: boolean }
+                chooseProvider: { type: boolean, description: Offer the compatible endpoint and Gemini for manual requests. }
+                geminiModel: { type: string, maxLength: 80, description: Change the Gemini model while keeping the main provider. }
                 provider: { type: string, description: "Must be one of the ids GET /api/admin/coach lists." }
                 model:
                   type: string
@@ -8209,6 +8231,14 @@ components:
         used: { type: integer }
         limit: { type: integer, description: 0 means no per-profile cap. }
 
+    CoachSelection:
+      type: object
+      description: Optional destination from disclosure. Omit for the instance default. The server verifies both fields against the enabled pair.
+      required: [provider, host]
+      properties:
+        provider: { type: string, enum: [compatible, gemini] }
+        host: { type: string, description: Host including any non-default port. }
+
     CoachStatus:
       type: object
       properties:
@@ -8380,6 +8410,8 @@ components:
       type: object
       description: The whole admin card in one answer. Never a credential, only whether one is filed.
       properties:
+        chooseProvider: { type: boolean }
+        pairReady: { type: boolean, description: Both destinations are configured. }
         disabledByEnv: { type: boolean, description: "COACH_DISABLED is set, so nothing the admin toggles matters." }
         enabled: { type: boolean }
         provider: { type: string }

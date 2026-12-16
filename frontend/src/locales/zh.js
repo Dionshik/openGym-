@@ -1,5 +1,8 @@
 // Simplified Chinese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Choose AI for this request": "选择本次请求使用的 AI",
+  "the AI you choose": "你选择的 AI",
+  "Let users choose AI per request": "允许用户每次选择 AI",
   "Routine or exercise": "计划或动作",
   "From history": "从历史记录",
   "Already in the library": "Already in the library",

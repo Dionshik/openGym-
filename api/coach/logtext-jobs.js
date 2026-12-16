@@ -66,12 +66,12 @@ export function start(uid, req = {}) {
   if (!cfgStore.isEnabled() || !cfgStore.isConnected()) throw new CoachError('off', 'the Coach is not set up on this instance');
   const text = cleanLogText(req.text);
   if (!text) throw new CoachError('empty', 'nothing to read');
-  const cfg = cfgStore.load();
+  const cfg = jobs.requestConfig(req.selection);
   const adapter = adapterFor(cfg.provider);
   if (!adapter) throw new CoachError('off', 'the Coach is not set up on this instance');
   if (active.has(uid)) throw new CoachError('busy', 'the last one is still being read');
 
-  const S = jobs.admit(uid, { lookup: true });
+  const S = jobs.admit(uid, { lookup: true, cfg });
   const caps = cfg.caps || {};
   const { used, limit } = jobs.matchCapState(uid);
   if (limit > 0 && used >= limit) throw new CoachError('cap', 'daily limit reached');
@@ -83,7 +83,7 @@ export function start(uid, req = {}) {
   const theirs = isISODate(req.today) && Math.abs(Date.parse(req.today) - Date.parse(server)) <= 86400000 ? req.today : server;
 
   const id = crypto.randomBytes(9).toString('hex');
-  const job = { id, uid, state: 'queued', startedAt: Date.now(), ctl: new AbortController() };
+  const job = { id, uid, provider: cfg.provider, selection: req.selection, state: 'queued', startedAt: Date.now(), ctl: new AbortController() };
   store.set(id, job);
   active.set(uid, id);
   waiting.push({ job, payload: buildLogPayload(S, text, { today: theirs }) });
@@ -110,7 +110,7 @@ function end(job, { result = null, code = null, detail = null }) {
   job.ctl = null;
   if (active.get(job.uid) === job.id) active.delete(job.uid);
   cfgStore.logJob({
-    at: new Date().toISOString(), uid: job.uid, kind: KIND, trigger: 'manual',
+    at: new Date().toISOString(), uid: job.uid, provider: job.provider, kind: KIND, trigger: 'manual',
     outcome: result ? 'ready' : 'failed', errorClass: code, ms: job.endedAt - job.startedAt, detail: detail || null
   });
 }
@@ -118,12 +118,13 @@ function end(job, { result = null, code = null, detail = null }) {
 async function run({ job, payload }) {
   if (job.endedAt) return;                       // cancelled while it waited
   job.state = 'running';
-  const cfg = cfgStore.load();
+  const cfg = jobs.queuedConfig(job);
+  if (!cfg || cfg.provider !== job.provider) return end(job, { code: 'off' });
   const adapter = adapterFor(cfg.provider);
   if (!adapter || !cfgStore.isEnabled()) return end(job, { code: 'off' });
   const jobDir = adapter.spawns === false ? null : fs.mkdtempSync(path.join(os.tmpdir(), 'coach-'));
   try {
-    const env = cfgStore.jobEnv(jobDir || os.tmpdir(), cfgStore.credentialFor(job.uid));
+    const env = cfgStore.jobEnv(jobDir || os.tmpdir(), cfgStore.credentialFor(job.uid, cfg), cfg);
     jobs.prepareJobDir(jobDir);
     const attempt = await runPipeline({
       adapter, cfg, kind: KIND, payload,

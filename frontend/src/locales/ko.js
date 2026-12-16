@@ -1,5 +1,8 @@
 // Korean UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Choose AI for this request": "이 요청에 사용할 AI 선택",
+  "the AI you choose": "선택한 AI",
+  "Let users choose AI per request": "요청마다 AI 선택 허용",
   "Routine or exercise": "루틴 또는 운동",
   "From history": "기록에서",
   "Already in the library": "Already in the library",

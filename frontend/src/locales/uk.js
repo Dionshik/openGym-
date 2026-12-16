@@ -1,5 +1,8 @@
 // Ukrainian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Choose AI for this request": "Кому надіслати запит?",
+  "the AI you choose": "вибраному ШІ",
+  "Let users choose AI per request": "Дозволити вибір ШІ для кожного запиту",
   "Routine or exercise": "Програма або вправа",
   "From history": "З історії",
   "Already in the library": "Already in the library",

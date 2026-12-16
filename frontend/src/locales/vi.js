@@ -1,5 +1,8 @@
 // Vietnamese UI strings. Generated for openGym.
 export default {
+  "Choose AI for this request": "Chọn AI cho yêu cầu này",
+  "the AI you choose": "AI bạn chọn",
+  "Let users choose AI per request": "Cho phép chọn AI cho từng yêu cầu",
   "Routine or exercise": "Lịch tập hoặc bài tập",
   "From history": "Từ lịch sử",
   "Already in the library": "Already in the library",

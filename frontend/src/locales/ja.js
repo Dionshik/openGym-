@@ -1,5 +1,8 @@
 // Japanese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Choose AI for this request": "今回のリクエストに使うAIを選択",
+  "the AI you choose": "選択したAI",
+  "Let users choose AI per request": "リクエストごとにAIの選択を許可",
   "Routine or exercise": "ルーティンまたは種目",
   "From history": "履歴から",
   "Already in the library": "Already in the library",

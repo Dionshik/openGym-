@@ -68,7 +68,7 @@ export default function WorkoutFromText({ onOpen, onCreate, onSearch, close }) {
     if (sheet) sheet.scrollTop = 0
   }, [phase])
 
-  const provider = info?.host || info?.providerLabel || config?.coach?.providerLabel || t('the configured AI provider')
+  const provider = info?.choices?.length ? t('the AI you choose') : info?.host || info?.providerLabel || config?.coach?.providerLabel || t('the configured AI provider')
   const fine = DEMO
     ? t('Demo: nothing leaves this browser — the app’s own search answers.')
     : info?.payer === 'you'

@@ -38,7 +38,7 @@ export default function DescribeExercise({ onPick, onCreate, onBack, initial = '
 
   useEffect(() => { let on = true; disclosure().then(d => { if (on) setInfo(d) }).catch(() => {}); return () => { on = false } }, [])
 
-  const provider = info?.host || info?.providerLabel || config?.coach?.providerLabel || t('the configured AI provider')
+  const provider = info?.choices?.length ? t('the AI you choose') : info?.host || info?.providerLabel || config?.coach?.providerLabel || t('the configured AI provider')
   // What leaves, said next to the button that sends it. The demo has no provider at all.
   const fine = DEMO
     ? t('Demo: nothing leaves this browser — the app’s own search answers.')
@@ -62,7 +62,7 @@ export default function DescribeExercise({ onPick, onCreate, onBack, initial = '
       setItems(Array.isArray(r?.items) ? r.items : [])
       setAdded(new Set())
     } catch (e) {
-      setError(lookupErrorText(e))
+      if (e.code !== 'cancelled') setError(lookupErrorText(e))
     } finally {
       setBusy(false)
     }

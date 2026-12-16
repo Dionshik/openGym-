@@ -120,6 +120,7 @@ export const PROVIDERS = {
 const DEFAULTS = {
   enabled: false,
   provider: 'fixture',
+  chooseProvider: false,
   authMode: 'instance',                              // 'instance' | 'profile'
   // Everything a provider owns is keyed by provider, so switching between them never throws
   // a key away — the one that was pasted for Anthropic is still there when you come back.
@@ -294,8 +295,7 @@ export const SHARED_ACCOUNT_REFUSAL =
  * Refusals are terminal by design (Duarte, PR-1 constraints): no job is enqueued, rather than a
  * job that runs on somebody else's subscription behind a dismissible warning.
  */
-export function credentialFor(uid) {
-  const cfg = load();
+export function credentialFor(uid, cfg = load()) {
   if (cfg.provider === 'fixture') return { ok: true, auth: null, mode: cfg.authMode };
 
   if (cfg.authMode === 'profile') {
@@ -332,8 +332,7 @@ export const isPersonalCredential = type => type === 'cli-token' || type === 'oa
 
 /** First profile to actually spend the instance credential binds it — a personal credential
  *  only; an API key is shared by every profile on the instance. */
-export function bindInstanceCredential(uid) {
-  const cfg = load();
+export function bindInstanceCredential(uid, cfg = load()) {
   const rec = authFor(cfg);
   if (cfg.authMode === 'instance' && !boundUidFor(cfg) && cfg.provider !== 'fixture' && rec && isPersonalCredential(rec.type)) {
     save({ boundUid: { ...cfg.boundUid, [cfg.provider]: uid } });
@@ -370,14 +369,37 @@ export function isEnabled() {
 
 /** Can this instance reach a model for anybody? Per-profile mode is connected once it is chosen:
  *  whether a given profile has signed in is that profile's question, answered by credentialFor. */
-export function isConnected() {
-  const cfg = load();
+export function isConnected(cfg = load()) {
   if (!isEnabled()) return false;
   if (cfg.provider === 'fixture') return true;
   if (cfg.authMode === 'profile') return true;
   const rec = authFor(cfg);
   if (!rec) return !!providerMeta(cfg).keyOptional && !!baseUrlFor(cfg.provider, cfg);
   return !!decrypt(rec.data);
+}
+
+// An operator opts in to this pair explicitly. A saved key for an unrelated service
+// (or a personal subscription) is never enough to make it an alternative.
+export function providerPair(cfg = load()) {
+  if (cfg.authMode !== 'instance' || !['compatible', 'gemini'].includes(cfg.provider)) return [];
+  const other = cfg.provider === 'compatible' ? 'gemini' : 'compatible';
+  const choices = [];
+  for (const provider of [cfg.provider, other]) {
+    const target = { ...cfg, provider };
+    const model = modelFor(target);
+    const base = baseUrlFor(provider, target);
+    if (!model || !base || !isConnected(target) || boundUidFor(target)) return [];
+    let host;
+    try { host = new URL(base).host; } catch { return []; }
+    const providerLabel = provider === 'compatible' && /^localai[.:-]/i.test(host)
+      ? 'LocalAI' : providerMeta(target).label;
+    choices.push({ provider, providerLabel, host, model, visionModel: visionModelFor(target) });
+  }
+  return choices;
+}
+
+export function manualChoices(cfg = load()) {
+  return cfg.chooseProvider === true ? providerPair(cfg) : [];
 }
 
 /** What /api/config tells every client. Absent ⇒ no Coach UI exists anywhere (FR-55/56). */
@@ -390,6 +412,7 @@ export function publicConfig() {
     // The food diary's AI entry points exist on this server; `vision` says whether this provider
     // can be sent a photograph at all (the subscription CLIs cannot), so the app offers the
     // camera only where it can work.
+    ...(manualChoices(cfg).length ? { chooseProvider: true } : {}),
     web: !!cfg.web && !!meta.web,
     ...(typeof cfg.routinesUrl === 'string' ? { routinesUrl: cfg.routinesUrl } : {}),
     food: true, vision: !!(meta.http || cfg.provider === 'fixture')
@@ -402,8 +425,7 @@ export function publicConfig() {
  * anything else this server happens to hold. The credential is passed in already resolved, so
  * this function never decides whose account is being spent.
  */
-export function jobEnv(jobDir, resolved) {
-  const cfg = load();
+export function jobEnv(jobDir, resolved, cfg = load()) {
   const meta = providerMeta(cfg);
   const env = { PATH: '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin', HOME: jobDir, TMPDIR: jobDir };
   const auth = resolved && resolved.auth;

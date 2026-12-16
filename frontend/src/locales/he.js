@@ -1,5 +1,8 @@
 // Hebrew UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Choose AI for this request": "בחירת מודל לבקשה זו",
+  "the AI you choose": "המודל שבחרת",
+  "Let users choose AI per request": "לאפשר בחירת מודל בכל בקשה",
   "Routine or exercise": "תוכנית או תרגיל",
   "From history": "מההיסטוריה",
   "Already in the library": "Already in the library",

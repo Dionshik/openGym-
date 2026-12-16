@@ -15,9 +15,9 @@ vi.mock('./mobile.js', () => ({ get MOBILE() { return mocks.MOBILE }, readJsonFi
 vi.mock('./api.js', () => ({
   api: vi.fn(async path => (path === '/api/coach/disclosure' ? mocks.disclosure : { job: { id: 'j1' } })),
 }))
-vi.mock('../store/useStore.js', () => ({ useStore: { getState: () => ({ S: mocks.S, coachLocal: mocks.coachLocal, update: fn => fn(mocks.S) }) } }))
+vi.mock('../store/useStore.js', () => ({ useStore: { getState: () => ({ S: mocks.S, config: mocks.config, coachLocal: mocks.coachLocal, update: fn => fn(mocks.S) }) } }))
 vi.mock('../store/useUI.js', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
-vi.mock('../components/CoachConsentSheet.jsx', () => ({ askAiConsent: vi.fn(async () => mocks.answer) }))
+vi.mock('../components/CoachConsentSheet.jsx', () => ({ askAiConsent: vi.fn(async () => mocks.answer), askProvider: vi.fn() }))
 vi.mock('./coach-local.js', () => ({
   setPoolSource: vi.fn(),
   setNotifier: vi.fn(),
@@ -30,7 +30,7 @@ vi.mock('./coach-demo.js', () => ({
 }))
 
 const { api } = await import('./api.js')
-const { askAiConsent } = await import('../components/CoachConsentSheet.jsx')
+const { askAiConsent, askProvider } = await import('../components/CoachConsentSheet.jsx')
 const local = await import('./coach-local.js')
 const demo = await import('./coach-demo.js')
 const { requestReview, requestPlan, refinePlan, requestDebrief, isDeclined, agreeCadence, recheckCadence } = await import('./coach-api.js')
@@ -43,7 +43,7 @@ beforeEach(() => {
   localStorage.clear()
   _resetAiConsent()
   Object.assign(mocks, {
-    DEMO: false, MOBILE: false, coachLocal: null, answer: true, S: { coach: {} },
+    DEMO: false, MOBILE: false, coachLocal: null, config: null, answer: true, S: { coach: {} },
     disclosure: { provider: 'openai', providerLabel: 'OpenAI API', host: 'api.openai.com', categories: [], version: 1 },
   })
 })
@@ -194,4 +194,35 @@ describe('automatic reviews', () => {
     expect(local.localDisclosure).not.toHaveBeenCalled()
     expect(askAiConsent).not.toHaveBeenCalled()
   })
+})
+
+it('picks the destination before consent for each manual request, separately from scheduled reviews', async () => {
+  const local = { provider: 'compatible', host: 'localai.lan' }
+  const gemini = { provider: 'gemini', host: 'generativelanguage.googleapis.com' }
+  mocks.disclosure = { ...local, choices: [local, gemini] }
+  askProvider.mockResolvedValueOnce(gemini).mockResolvedValueOnce(local).mockResolvedValueOnce(false)
+  await requestPlan({})
+  expect(askAiConsent.mock.calls[0][0].name).toBe('Google Gemini')
+  await requestReview('local')
+  expect(askAiConsent).toHaveBeenCalledTimes(1)
+  await expect(requestReview('cancel')).rejects.toMatchObject({ code: 'declined' })
+  expect(jobCalls().map(([, opts]) => JSON.parse(opts.body).selection)).toEqual([gemini, local])
+  expect(await agreeCadence()).toBe('compatible|localai.lan')
+  expect(askProvider).toHaveBeenCalledTimes(3)
+})
+
+it('looks up the current choices on an already-open phone and cancels before any photo upload', async () => {
+  const { runFood } = await import('./food-api.js')
+  const { matchExercises } = await import('./coach-api.js')
+  const local = { provider: 'compatible', host: 'localai.lan' }
+  const gemini = { provider: 'gemini', host: 'generativelanguage.googleapis.com' }
+  mocks.config = { coach: { enabled: true } }
+  mocks.disclosure = { ...local, choices: [local, gemini] }
+  askProvider.mockResolvedValueOnce(false).mockResolvedValueOnce(gemini)
+  await expect(runFood({ kind: 'meal', image: 'mock-picture' })).rejects.toMatchObject({ code: 'cancelled' })
+  expect(askProvider).toHaveBeenCalledWith([local, gemini], true)
+  expect(jobCalls()).toHaveLength(0)
+  await matchExercises('Присед')
+  expect(JSON.parse(jobCalls()[0][1].body).selection).toEqual(gemini)
+  expect(askAiConsent).not.toHaveBeenCalled()
 })

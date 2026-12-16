@@ -200,3 +200,75 @@ test('a wrong key is reported as an auth failure, with the provider\'s reason ke
   assert.equal(status.body.runtime.ok, false);
   assert.equal(status.body.auth.state, 'connected', 'the key is filed even though the provider rejects it — the card says why');
 });
+
+test('manual provider choices are isolated, consented, and rechecked after queuing', async () => {
+  seen.length = 0;
+  cfg.save({ enabled: true, provider: 'compatible', authMode: 'instance', chooseProvider: false,
+    auth: {}, models: { compatible: 'local-text' }, visionModels: { gemini: 'gem-photo' },
+    boundUid: {}, log: [], caps: { perProfileDaily: 50, instanceDaily: 0 },
+    providerOptions: { compatible: { baseUrl: BASE }, gemini: { baseUrl: BASE } } });
+  const host = new URL(BASE).host;
+  const selection = { provider: 'gemini', host };
+  const S = sampleState();
+  S.coach.foodConsent = { agreedAt: '2026-01-01' };
+  writeState(DIR, admin.id, S);
+  const post = (body) => call('POST /api/admin/coach/config', body);
+  assert.equal((await post({ chooseProvider: true })).status, 400);
+  await call('POST /api/admin/coach/connect', { type: 'basic', username: 'local', password: 'pass' });
+  await call('POST /api/admin/coach/connect', { provider: 'gemini', type: 'apikey', token: 'test-gem-secret' });
+  const ask = sel => call('POST /api/coach/ask', { text: 'Which muscles?', selection: sel });
+  assert.equal((await ask(selection)).body.code, 'off');
+  assert.equal((await post({ chooseProvider: true, geminiModel: 'gem-text' })).status, 200);
+  const { choices } = (await call('GET /api/coach/disclosure')).body;
+  assert.deepEqual(choices.map(c => c.model), ['local-text', 'gem-text']);
+  assert.doesNotMatch(JSON.stringify(choices), /pass|test-gem-secret/);
+  assert.equal((await ask({ provider: 'claude', host })).body.code, 'off');
+  assert.equal((await ask({ ...selection, host: 'different.example' })).body.code, 'off');
+  assert.equal(seen.length, 0);
+
+  answerWith = { coach_contract: 1, answer: 'Chest and triceps.' };
+  writeState(DIR, 'other', S);
+  const other = fakeRes();
+  await Promise.all([ask(selection), routes['POST /api/coach/ask'](
+    fakeReq({ text: 'Local question' }, { id: 'other' }), other)]);
+  await Promise.all([settle(admin.id), settle('other')]);
+  const local = seen.find(r => r.url === '/v1/chat/completions');
+  const gem = seen.find(r => r.url.startsWith('/v1beta/models/gem-text:'));
+  assert.equal(local.body.model, 'local-text');
+  assert.equal(local.headers.authorization, 'Basic ' + Buffer.from('local:pass').toString('base64'));
+  assert.equal(local.headers['x-goog-api-key'], undefined);
+  assert.equal(gem.headers['x-goog-api-key'], 'test-gem-secret');
+  assert.equal(gem.headers.authorization, undefined);
+  assert.equal(cfg.load().provider, 'compatible');
+
+  answerWith = { items: [] };
+  const image = Buffer.concat([Buffer.from([255, 216, 255]), Buffer.alloc(512)]).toString('base64');
+  for (const [lane, input, model] of [['match', { text: 'bench' }, 'gem-text'],
+    ['logtext', { text: 'bench press 80x10' }, 'gem-text'], ['food', { kind: 'meal', image }, 'gem-photo']]) {
+    seen.length = 0;
+    const r = await call('POST /api/coach/' + lane, { ...input, selection });
+    assert.ok(r.status < 300, JSON.stringify(r.body));
+    if (r.body.job) {
+      const tasks = await import('../coach/' + lane + '-jobs.js');
+      for (let i = 0; i < 200; i++) {
+        const s = tasks.get(admin.id, r.body.job.id);
+        if (s.state === 'done' || s.state === 'failed') break;
+        await new Promise(resolve => setTimeout(resolve, 10));
+      }
+    }
+    assert.ok(seen.length > 0 && seen.every(r => r.url.startsWith('/v1beta/models/' + model + ':')), lane);
+    assert.ok(seen.every(r => r.headers['x-goog-api-key'] === 'test-gem-secret' && !r.headers.authorization));
+  }
+  seen.length = 0;
+  let slots = 0;
+  while (jobs.acquireSlot()) slots++;
+  try {
+    assert.equal((await ask(selection)).status, 202);
+    await post({ chooseProvider: false });
+  } finally {
+    while (slots-- > 0) jobs.releaseSlot();
+  }
+  const status = await settle(admin.id);
+  assert.equal(status.last.errorClass, 'off');
+  assert.equal(seen.length, 0);
+});

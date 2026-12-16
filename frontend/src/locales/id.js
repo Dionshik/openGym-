@@ -1,5 +1,8 @@
 // Indonesian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Choose AI for this request": "Pilih AI untuk permintaan ini",
+  "the AI you choose": "AI pilihan Anda",
+  "Let users choose AI per request": "Izinkan pengguna memilih AI per permintaan",
   "Routine or exercise": "Rutinitas atau latihan",
   "From history": "Dari riwayat",
   "Already in the library": "Already in the library",

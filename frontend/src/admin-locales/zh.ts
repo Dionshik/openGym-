@@ -1,6 +1,7 @@
 // Simplified Chinese pack for the operator-only dashboard. English is the source and remains the
 // fallback wherever a key is missing. Keep every placeholder ({0}, {1}) from the English key.
 export default {
+  'Configure both the compatible endpoint and Gemini. Scheduled reviews use the main provider.': '请配置兼容接口和 Gemini。定期回顾使用主服务商。',
   'never': '从不', 'just now': '刚刚', '{0} min ago': '{0} 分钟前', '{0} h ago': '{0} 小时前', '{0} d ago': '{0} 天前',
   'Copied': '已复制', 'Done': '完成', 'Loading…': '加载中…', 'Reset code for {0}': '{0} 的重置码', 'copy code': '复制代码',
   'admin': '管理员', 'disabled': '已停用', 'password': '密码', 'sign-in e-mail': '登录邮箱',

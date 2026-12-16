@@ -74,16 +74,60 @@ export const settleAwaited = id => { if (!id || awaited === id) awaited = null }
    'declined' and `quiet`, which the screens let pass without a toast: you said no, you know. */
 export const coachVia = () => (DEMO ? 'demo' : LOCAL() ? 'device' : 'server')
 export const isDeclined = e => e?.code === 'declined'
-export async function ensureAiConsent() {
+export async function ensureAiConsent(info) {
   if (DEMO) return true
   const { consentTarget, hasAiConsent, allowAi } = await import('./coach-consent.js')
-  const target = consentTarget(await disclosure(), coachVia())
+  const target = consentTarget(info || await disclosure(), coachVia())
   if (!target || target.local || await hasAiConsent(target)) return true
   const { askAiConsent } = await import('../components/CoachConsentSheet.jsx')
   if (await askAiConsent(target)) { await allowAi(target); return true }
   throw Object.assign(new Error(t('Okay, nothing was sent.')), { code: 'declined', quiet: true, data: { code: 'declined' } })
 }
-const asked = fn => async (...a) => { await ensureAiConsent(); return fn(...a) }
+// The selection only lives in this call. Automatic reviews still use the server
+// default, including their separate consent for that provider and host.
+async function selectTarget(info, photo = false) {
+  if (!info?.choices?.length) return null
+  const { askProvider } = await import('../components/CoachConsentSheet.jsx')
+  const chosen = await askProvider(info.choices, photo)
+  if (!chosen) throw Object.assign(new Error(t('Okay, nothing was sent.')), { code: 'declined', quiet: true })
+  return { provider: chosen.provider, host: chosen.host }
+}
+
+const asked = fn => async (...args) => {
+  const uid = useStore.getState().user?.id
+  const info = DEMO ? null : await disclosure()
+  const selection = await selectTarget(info)
+  await ensureAiConsent(selection || info)
+  if (uid !== useStore.getState().user?.id) throw Object.assign(new Error('cancelled'), { code: 'declined' })
+  return fn(selection || undefined, ...args)
+}
+
+// Food and exercise requests have their own narrower data-sharing notices.
+// Only the destination is chosen here, without requesting full training consent.
+export async function lookupSelection(photo = false, signal) {
+  const { user, config } = useStore.getState()
+  if (!config?.coach?.enabled) return undefined
+  // Other phones can still have yesterday's /config. Check the current disclosure
+  // before the photo or text leaves, just as a chat message does.
+  let info
+  try { info = await disclosure() } catch (e) {
+    throw Object.assign(new Error('disclosure'), { code: e.status ? 'internal' : 'network' })
+  }
+  const cancelled = () => signal?.aborted || user?.id !== useStore.getState().user?.id
+  if (cancelled()) throw Object.assign(new Error('cancelled'), { code: 'cancelled' })
+  if (!info?.choices?.length && config.coach.chooseProvider) {
+    await useStore.getState().refreshConfig?.()
+    throw Object.assign(new Error('provider unavailable'), { code: 'off' })
+  }
+  try {
+    const selection = await selectTarget(info, photo)
+    if (cancelled()) throw Object.assign(new Error('cancelled'), { code: 'cancelled' })
+    return selection || undefined
+  } catch (e) {
+    if (isDeclined(e)) e.code = 'cancelled'
+    throw e
+  }
+}
 
 /* Automatic reviews run on the server's tick with nobody there to ask, so the yes they were
    switched on with keeps which provider and host it was for (S.coach.cadenceFor, synced). The
@@ -136,13 +180,13 @@ async function vitalsForCoach(st) {
     return h?.vitals ? vitalsSummary(h.vitals) : null
   } catch { return null }
 }
-const _requestReview = async note => DEMO ? (await demo()).demoReview(S()) : LOCAL() ? (await local()).localReview(S(), note, await vitalsForCoach(S())) : api('/api/coach/review', { method: 'POST', body: JSON.stringify({ note: note || '', lang: getLang(), vitals: await vitalsForCoach(S()) }) })
+const _requestReview = async (selection, note) => DEMO ? (await demo()).demoReview(S()) : LOCAL() ? (await local()).localReview(S(), note, await vitalsForCoach(S())) : api('/api/coach/review', { method: 'POST', body: JSON.stringify({ selection, note: note || '', lang: getLang(), vitals: await vitalsForCoach(S()) }) })
 export const requestReview = (...a) => asked(_requestReview)(...a).then(track)
-const _requestPlan = async intake => DEMO ? (await demo()).demoPlan(S(), intake) : LOCAL() ? (await local()).localPlan(S(), intake) : api('/api/coach/plan', { method: 'POST', body: JSON.stringify({ intake, lang: getLang() }) })
+const _requestPlan = async (selection, intake) => DEMO ? (await demo()).demoPlan(S(), intake) : LOCAL() ? (await local()).localPlan(S(), intake) : api('/api/coach/plan', { method: 'POST', body: JSON.stringify({ selection, intake, lang: getLang() }) })
 export const requestPlan = (...a) => asked(_requestPlan)(...a).then(track)
-const _refinePlan = async text => DEMO ? (await demo()).demoRefine(S()) : LOCAL() ? (await local()).localRefine(S(), text) : api('/api/coach/plan', { method: 'POST', body: JSON.stringify({ refine: text, lang: getLang() }) })
+const _refinePlan = async (selection, text) => DEMO ? (await demo()).demoRefine(S()) : LOCAL() ? (await local()).localRefine(S(), text) : api('/api/coach/plan', { method: 'POST', body: JSON.stringify({ selection, refine: text, lang: getLang() }) })
 export const refinePlan = (...a) => asked(_refinePlan)(...a).then(track)
-const _requestDebrief = async workoutId => DEMO ? (await demo()).demoDebrief(S(), workoutId) : LOCAL() ? (await local()).localDebrief(S(), workoutId) : api('/api/coach/debrief', { method: 'POST', body: JSON.stringify({ workoutId: workoutId || null, lang: getLang() }) })
+const _requestDebrief = async (selection, workoutId) => DEMO ? (await demo()).demoDebrief(S(), workoutId) : LOCAL() ? (await local()).localDebrief(S(), workoutId) : api('/api/coach/debrief', { method: 'POST', body: JSON.stringify({ selection, workoutId: workoutId || null, lang: getLang() }) })
 export const requestDebrief = (...a) => asked(_requestDebrief)(...a).then(track)
 // A question in the chat, answered in words (the `ask` job). The session running here goes along
 // (lib/coach-context.js): the server never holds it.
@@ -151,23 +195,23 @@ export const requestDebrief = (...a) => asked(_requestDebrief)(...a).then(track)
 async function routinesForCoach(st, text) {
   try { return await (await import('./routine-library.js')).routineHits(st, text) } catch { return [] }
 }
-const _askCoach = async text => {
+const _askCoach = async (selection, text) => {
   if (DEMO) return (await demo()).demoAsk(S(), text)
   const st = S()
   const [vitals, routines] = await Promise.all([vitalsForCoach(st), routinesForCoach(st, text)])
   return LOCAL() ? (await local()).localAsk(st, text, todayForCoach(st), vitals, routines)
-    : api('/api/coach/ask', { method: 'POST', body: JSON.stringify({ text, today: todayForCoach(st), lang: getLang(), vitals, routines }) })
+    : api('/api/coach/ask', { method: 'POST', body: JSON.stringify({ selection, text, today: todayForCoach(st), lang: getLang(), vitals, routines }) })
 }
 export const askCoach = (...a) => asked(_askCoach)(...a).then(track)
 // "Ask the Coach" on an exercise mid-workout (the `adapt` job): `entry` is its index in the running
 // session, `reason` one of pain/busy/short/great/tired/other, `text` optional. The session goes
 // along (lib/coach-context.js) with its id, so the answer can be matched to this workout.
-const _requestAdapt = async ({ entry, reason, text } = {}) => {
+const _requestAdapt = async (selection, { entry, reason, text } = {}) => {
   const st = S()
   const today = todayForCoach(st)
   if (!today) throw Object.assign(new Error(t('There’s no workout running.')), { code: 'invalid' })
   const body = { today, entry, reason: reason || 'other', text: String(text || '').trim(), activeId: st.active?.id || null }
-  return DEMO ? (await demo()).demoAdapt(st, body) : LOCAL() ? (await local()).localAdapt(st, body) : api('/api/coach/adapt', { method: 'POST', body: JSON.stringify({ ...body, lang: getLang() }) })
+  return DEMO ? (await demo()).demoAdapt(st, body) : LOCAL() ? (await local()).localAdapt(st, body) : api('/api/coach/adapt', { method: 'POST', body: JSON.stringify({ selection, ...body, lang: getLang() }) })
 }
 export const requestAdapt = (...a) => asked(_requestAdapt)(...a).then(track)
 // An automatic review, if one is due (lib/coach-schedule.js asks while the app is open). Only a
@@ -222,8 +266,9 @@ async function announceProposal(pending) {
 export const matchExercises = async text => {
   if (DEMO) return (await demo()).demoMatch(text)
   if (LOCAL()) return (await local()).localMatch(S(), text)
+  const selection = await lookupSelection()
   try {
-    return await api('/api/coach/match', { method: 'POST', body: JSON.stringify({ text: String(text || '') }) })
+    return await api('/api/coach/match', { method: 'POST', body: JSON.stringify({ selection, text: String(text || '') }) })
   } catch (e) {
     e.code = e.data?.code || (e.status ? 'internal' : 'network')
     throw e

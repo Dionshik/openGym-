@@ -34,7 +34,7 @@ vi.mock('../lib/mobile.js', () => ({ MOBILE: false, readJsonFile: async () => nu
 vi.mock('../coach.css', () => ({}))
 
 const { useUI } = await import('../store/useUI.js')
-const { askAiConsent, AiConsentSection } = await import('./CoachConsentSheet.jsx')
+const { askAiConsent, askProvider, AiConsentSection } = await import('./CoachConsentSheet.jsx')
 const { consentTarget, allowAi, hasAiConsent, _resetAiConsent } = await import('../lib/coach-consent.js')
 
 function Sheets() {
@@ -110,4 +110,17 @@ describe('the AI data sharing list', () => {
     expect(mocks.toast).toHaveBeenCalledWith('Withdrawn. The Coach will ask before it sends anything again.')
     expect(host.textContent).toContain('Nothing allowed yet')
   })
+})
+
+it('shows the photo model, returns the picked provider and resolves dismissal', async () => {
+  const option = { provider: 'compatible', providerLabel: 'LocalAI', host: 'localai.lan', model: 'text-only', visionModel: 'photo-model' }
+  let pending
+  await act(async () => { pending = askProvider([option], true) })
+  expect(host.textContent).toContain('photo-model')
+  expect(host.textContent).not.toContain('text-only')
+  await click(host.querySelector('button.item'))
+  await expect(pending).resolves.toEqual(option)
+  await act(async () => { pending = askProvider([option], false) })
+  await click(button('Cancel'))
+  await expect(pending).resolves.toBe(false)
 })

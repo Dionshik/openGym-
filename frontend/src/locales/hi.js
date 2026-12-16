@@ -1,5 +1,8 @@
 // Hindi UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Choose AI for this request": "इस अनुरोध के लिए एआई चुनें",
+  "the AI you choose": "आपकी पसंद के एआई",
+  "Let users choose AI per request": "हर अनुरोध के लिए एआई चुनने दें",
   "Routine or exercise": "रूटीन या व्यायाम",
   "From history": "इतिहास से",
   "Already in the library": "Already in the library",

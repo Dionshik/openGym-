@@ -26,16 +26,40 @@ const LINES = {
 }
 export const sharedLines = () => [...DATA_CATEGORIES.map(k => LINES[k]?.()).filter(Boolean), t('Anything you type to the Coach')]
 
-/** Resolves true for "Allow", false for "Not now" and for a sheet closed any other way. */
-export function askAiConsent(target) {
+// A dismissed choice always settles the caller, even on a swipe or a route change.
+function askSheet(render) {
   return new Promise(resolve => {
-    let done = false
-    const finish = v => { if (!done) { done = true; unsub && unsub(); resolve(v) } }
-    const ui = useUI.getState()
-    const { id, close } = ui.openSheet(() => <ConsentSheet target={target} onAnswer={v => { finish(v); close() }} />)
-    // Swiped away or closed from outside: that is a "not now", and the request must not hang.
-    const unsub = useUI.subscribe?.(s => { if (!s.sheets.some(x => x.id === id)) finish(false) })
+    const { id, close } = useUI.getState().openSheet(() => render(answer => {
+      unsubscribe()
+      resolve(answer)
+      close()
+    }))
+    const unsubscribe = useUI.subscribe(s => {
+      if (!s.sheets.some(x => x.id === id)) { unsubscribe(); resolve(false) }
+    })
   })
+}
+
+export function askAiConsent(target) {
+  return askSheet(answer => <ConsentSheet target={target} onAnswer={answer} />)
+}
+
+export function askProvider(choices, photo) {
+  return askSheet(answer => <>
+    <h3>{t('Choose AI for this request')}</h3>
+    <div className="list">
+      {choices.map(choice => <button key={choice.provider} type="button" className="item" onClick={() => answer(choice)}>
+        <span className="lrow-i"><Icon name="sparkles" /></span>
+        <span className="grow" style={{ overflowWrap: 'anywhere' }}>
+          <span className="tt" style={{ display: 'block' }}>{choice.providerLabel}</span>
+          <span className="ss" style={{ display: 'block' }}>{photo ? choice.visionModel : choice.model}</span>
+          <span className="ss" style={{ display: 'block' }}>{choice.host}</span>
+        </span>
+        <Icon name="chevronRight" className="chev" />
+      </button>)}
+      <Button variant="plain" onClick={() => answer(false)}>{t('Cancel')}</Button>
+    </div>
+  </>)
 }
 
 function ConsentSheet({ target, onAnswer }) {

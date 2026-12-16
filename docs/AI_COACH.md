@@ -190,6 +190,19 @@ should leave it off.
 `lmstudio` and `llama` compose services, the Docker host, this machine) on ports 11434, 1234 and
 8080 for their model list, and offers what answers.
 
+### Choose between a compatible endpoint and Gemini
+
+With a compatible endpoint such as LocalAI selected, configure its URL, credentials if
+needed, and model. In **Admin dashboard → AI Coach**, just above **Advanced**, use
+**Google Gemini · Add API key** and check the Gemini model. Enable **Let users choose AI
+per request**. Both connections use the existing encrypted server credential store.
+
+Each member chooses where to send each manual Coach request, exercise lookup, typed
+workout or food request. The picker shows the host and the model for the task, including
+the vision model for a photo. To retry after a failure, submit again and pick the other
+provider. The server verifies the choice again before execution. The profile's daily
+limits cover both providers together. Scheduled reviews use the main provider.
+
 ### With an API key (Anthropic, OpenAI, Gemini, compatible)
 
 **1. Get a key** from the provider's own console. For a compatible endpoint, get the URL it

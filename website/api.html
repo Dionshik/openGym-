@@ -4020,7 +4020,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <div class="ptab">
   <div class="prow rrow">
     <span class="r-code s2">200</span>
-    <span class="p-desc">The disclosure.<span class="r-sig">{ provider: string, providerLabel: string, host: string, categories: (&quot;plan&quot; | &quot;training&quot; | &quot;bodyweight&quot; | &quot;profile&quot; | &quot;prefs&quot;)[], version: integer }</span></span>
+    <span class="p-desc">The disclosure.<span class="r-sig">{ provider: string, providerLabel: string, host: string, choices: object[], categories: (&quot;plan&quot; | &quot;training&quot; | &quot;bodyweight&quot; | &quot;profile&quot; | &quot;prefs&quot;)[], version: integer }</span></span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">401</span>
@@ -4073,6 +4073,11 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 <p class="ep-h">Request body <span class="p-hint">(JSON)</span> <span class="p-hint">(optional)</span></p><div class="ptab">
+  <div class="prow">
+    <span class="p-name">selection</span>
+    <span class="p-type"><a href="#schema-CoachSelection">CoachSelection</a></span>
+    <span class="p-desc"></span>
+  </div>
   <div class="prow">
     <span class="p-name">intake</span>
     <span class="p-type"><a href="#schema-CoachIntake">CoachIntake</a></span>
@@ -4143,6 +4148,11 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
 
 <p class="ep-h">Request body <span class="p-hint">(JSON)</span> <span class="p-hint">(optional)</span></p><div class="ptab">
   <div class="prow">
+    <span class="p-name">selection</span>
+    <span class="p-type"><a href="#schema-CoachSelection">CoachSelection</a></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
     <span class="p-name">note</span>
     <span class="p-type">string <span class="p-hint">(&le; 4000 chars)</span></span>
     <span class="p-desc">Anything the profile wants the Coach to know this time round. Cut to the instance's <code>maxMessageLen</code> (1000 unless the admin changed it; 200–4000).</span>
@@ -4195,6 +4205,11 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 <p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
+  <div class="prow">
+    <span class="p-name">selection</span>
+    <span class="p-type"><a href="#schema-CoachSelection">CoachSelection</a></span>
+    <span class="p-desc"></span>
+  </div>
   <div class="prow">
     <span class="p-name">text<em class="p-req" title="required">required</em></span>
     <span class="p-type">string</span>
@@ -4257,6 +4272,11 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 <p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
+  <div class="prow">
+    <span class="p-name">selection</span>
+    <span class="p-type"><a href="#schema-CoachSelection">CoachSelection</a></span>
+    <span class="p-desc"></span>
+  </div>
   <div class="prow">
     <span class="p-name">today<em class="p-req" title="required">required</em></span>
     <span class="p-type">object</span>
@@ -4334,6 +4354,11 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 <p class="ep-h">Request body <span class="p-hint">(JSON)</span> <span class="p-hint">(optional)</span></p><div class="ptab">
+  <div class="prow">
+    <span class="p-name">selection</span>
+    <span class="p-type"><a href="#schema-CoachSelection">CoachSelection</a></span>
+    <span class="p-desc"></span>
+  </div>
   <div class="prow">
     <span class="p-name">workoutId</span>
     <span class="p-type">string <span class="p-hint">(&le; 40 chars)</span> | null</span>
@@ -4508,6 +4533,11 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
 
 <p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
   <div class="prow">
+    <span class="p-name">selection</span>
+    <span class="p-type"><a href="#schema-CoachSelection">CoachSelection</a></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
     <span class="p-name">text<em class="p-req" title="required">required</em></span>
     <span class="p-type">string</span>
     <span class="p-desc">What the user typed.</span>
@@ -4568,6 +4598,11 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 <p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
+  <div class="prow">
+    <span class="p-name">selection</span>
+    <span class="p-type"><a href="#schema-CoachSelection">CoachSelection</a></span>
+    <span class="p-desc"></span>
+  </div>
   <div class="prow">
     <span class="p-name">kind<em class="p-req" title="required">required</em></span>
     <span class="p-type">&quot;meal&quot; | &quot;label&quot; | &quot;suggest&quot;</span>
@@ -4712,6 +4747,11 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 <p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
+  <div class="prow">
+    <span class="p-name">selection</span>
+    <span class="p-type"><a href="#schema-CoachSelection">CoachSelection</a></span>
+    <span class="p-desc"></span>
+  </div>
   <div class="prow">
     <span class="p-name">text<em class="p-req" title="required">required</em></span>
     <span class="p-type">string <span class="p-hint">(&le; 1500 chars)</span></span>
@@ -8636,6 +8676,16 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-desc"></span>
   </div>
   <div class="prow">
+    <span class="p-name">chooseProvider</span>
+    <span class="p-type">boolean</span>
+    <span class="p-desc">Offer the compatible endpoint and Gemini for manual requests.</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">geminiModel</span>
+    <span class="p-type">string <span class="p-hint">(&le; 80 chars)</span></span>
+    <span class="p-desc">Change the Gemini model while keeping the main provider.</span>
+  </div>
+  <div class="prow">
     <span class="p-name">provider</span>
     <span class="p-type">string</span>
     <span class="p-desc">Must be one of the ids GET /api/admin/coach lists.</span>
@@ -11704,6 +11754,29 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
 </details>
 
+<details class="ep sch" id="schema-CoachSelection">
+  <summary>
+    <span class="sch-name"><code>CoachSelection</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum">Optional destination from disclosure.</span>
+  </summary>
+  <div class="ep-body">
+<p>Omit for the instance default. The server verifies both fields against the enabled pair.</p>
+<div class="ptab">
+  <div class="prow">
+    <span class="p-name">provider<em class="p-req" title="required">required</em></span>
+    <span class="p-type">&quot;compatible&quot; | &quot;gemini&quot;</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">host<em class="p-req" title="required">required</em></span>
+    <span class="p-type">string</span>
+    <span class="p-desc">Host including any non-default port.</span>
+  </div>
+</div>
+  </div>
+</details>
+
 <details class="ep sch" id="schema-CoachStatus">
   <summary>
     <span class="sch-name"><code>CoachStatus</code></span>
@@ -12065,6 +12138,16 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <div class="ep-body">
 <p>Never a credential, only whether one is filed.</p>
 <div class="ptab">
+  <div class="prow">
+    <span class="p-name">chooseProvider</span>
+    <span class="p-type">boolean</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">pairReady</span>
+    <span class="p-type">boolean</span>
+    <span class="p-desc">Both destinations are configured.</span>
+  </div>
   <div class="prow">
     <span class="p-name">disabledByEnv</span>
     <span class="p-type">boolean</span>

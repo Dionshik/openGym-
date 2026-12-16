@@ -1,5 +1,8 @@
 // Swedish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Choose AI for this request": "Välj AI för denna fråga",
+  "the AI you choose": "den AI du väljer",
+  "Let users choose AI per request": "Låt användare välja AI för varje fråga",
   "Routine or exercise": "Program eller övning",
   "From history": "Från historik",
   "Already in the library": "Already in the library",

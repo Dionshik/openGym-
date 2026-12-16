@@ -249,6 +249,25 @@ export function clampMessage(text) {
   return String(text).slice(0, max);
 }
 
+// A selection from the disclosure identifies a destination, never a URL or
+// credential supplied by a member. Revalidate it when a queue slot opens.
+export function requestConfig(selection) {
+  const cfg = cfgStore.load();
+  if (selection === undefined) return cfg;
+  const choice = cfgStore.manualChoices(cfg).find(p =>
+    p.provider === selection?.provider && p.host === selection?.host);
+  if (!choice) throw new CoachError('off', 'provider unavailable');
+  return { ...cfg, provider: choice.provider };
+}
+
+export function queuedConfig(job) {
+  let cfg;
+  try { cfg = requestConfig(job.selection); } catch { return null; }
+  if (!cfgStore.isConnected(cfg)) return null;
+  if (!cfgStore.credentialFor(job.uid, cfg).ok) return null;
+  return cfg;
+}
+
 /**
  * Enqueue a job. Throws CoachError with a code the routes layer maps to an HTTP status:
  * `off`, `busy`, `cap`, `consent`.
@@ -257,7 +276,8 @@ export function enqueue(uid, opts) {
   if (!cfgStore.isEnabled() || !cfgStore.isConnected()) throw new CoachError('off', 'the Coach is not set up on this instance');
   if (inflight.has(uid)) throw new CoachError('busy', 'the Coach is already thinking about your training');
 
-  admit(uid, { bind: false });
+  const cfg = requestConfig(opts.selection);
+  admit(uid, { bind: false, cfg });
 
   // The caps, before the bind for the same reason: a job refused for the day spends nothing.
   const caps = cfgStore.load().caps || {};
@@ -267,11 +287,12 @@ export function enqueue(uid, opts) {
 
   // Spending is what binds: a personal credential (setup token, OAuth) belongs to the first
   // profile that runs a job on it from here on; an API key binds to nobody and is shared.
-  cfgStore.bindInstanceCredential(uid);
+  cfgStore.bindInstanceCredential(uid, cfg);
 
   const job = {
     id: crypto.randomBytes(8).toString('hex'),
     uid,
+    provider: cfg.provider, selection: opts.selection,
     forgetSeq: forgetSeq.get(uid) || 0,
     kind: opts.kind,                                  // 'create' | 'review' | 'debrief' | 'ask' | 'adapt'
     trigger: opts.trigger || 'manual',                // 'manual' | 'scheduled'
@@ -313,7 +334,7 @@ export function enqueue(uid, opts) {
  * call takes: consent, whose account pays, and the privilege drop. Throws CoachError; returns
  * the profile's state so the caller does not read the file twice.
  */
-export function admit(uid, { lookup = false, food = false, bind = true } = {}) {
+export function admit(uid, { lookup = false, food = false, bind = true, cfg = cfgStore.load() } = {}) {
   const S = readState(uid);
   // Consent is enforced here, server-side, not by the screen that collects it: a UI-only gate
   // is not a gate (FR-08/13).
@@ -336,14 +357,14 @@ export function admit(uid, { lookup = false, food = false, bind = true } = {}) {
   // it and every other profile is refused outright — not warned. A warning would move the
   // decision onto whoever clicks past it, and the decision is about spending somebody else's
   // personal subscription.
-  const cred = cfgStore.credentialFor(uid);
+  const cred = cfgStore.credentialFor(uid, cfg);
   if (!cred.ok) {
     if (cred.reason === 'shared-account') throw new CoachError('shared', cred.message);
     throw new CoachError('off', 'this profile has no provider account connected');
   }
-  const refusal = privilegeRefusal(adapterFor(cfgStore.load().provider));
+  const refusal = privilegeRefusal(adapterFor(cfg.provider));
   if (refusal) throw new CoachError('unprivileged', refusal);
-  if (bind) cfgStore.bindInstanceCredential(uid);
+  if (bind) cfgStore.bindInstanceCredential(uid, cfg);
   return S;
 }
 
@@ -394,7 +415,7 @@ function finish(job, result) {
     console.warn(`coach job ${job.id} (${job.kind}) failed [${result.errorClass || 'internal'}]${result.detail ? ': ' + result.detail : ''}`);
   }
   cfgStore.logJob({
-    at: new Date().toISOString(), uid: job.uid, kind: job.kind, trigger: job.trigger,
+    at: new Date().toISOString(), uid: job.uid, provider: job.provider, kind: job.kind, trigger: job.trigger,
     outcome: result.outcome, errorClass: result.errorClass || null,
     ms: Date.now() - job.startedAt, detail: result.detail || null, message
   });
@@ -442,14 +463,15 @@ async function execute(job) {
   if (!S.coach?.consent?.agreedAt) return finish(job, { outcome: 'failed', errorClass: 'consent' });
   if (!cfgStore.isEnabled()) return finish(job, { outcome: 'failed', errorClass: 'off' });
 
-  const cfg = cfgStore.load();
+  const cfg = queuedConfig(job);
+  if (!cfg) return finish(job, { outcome: 'failed', errorClass: 'off' });
   const adapter = adapterFor(cfg.provider);
   if (!adapter) return finish(job, { outcome: 'failed', errorClass: 'off' });
-  // The gate again, for the provider this job actually runs on: enqueue asked about the one
-  // configured then, and a job that waited behind two others would otherwise spawn without the
-  // drop if the admin had switched from an HTTPS provider to a runtime-backed one meanwhile.
+  // Recheck the runtime privilege gate after waiting for a slot.
   const refusal = privilegeRefusal(adapter);
   if (refusal) return finish(job, { outcome: 'failed', errorClass: 'unprivileged', detail: refusal });
+
+  if (cfg.provider !== job.provider) return finish(job, { outcome: 'failed', errorClass: 'off' });
 
   if (job.kind === 'debrief' && !payloadLib.findWorkout(S, job.workoutId)) {
     return finish(job, { outcome: 'failed', errorClass: 'noworkout' });
@@ -489,7 +511,7 @@ async function execute(job) {
 
   // An HTTPS provider has no child process, so no directory for one to live in either.
   const jobDir = adapter.spawns === false ? null : fs.mkdtempSync(path.join(os.tmpdir(), 'coach-'));
-  const env = cfgStore.jobEnv(jobDir || os.tmpdir(), cfgStore.credentialFor(job.uid));
+  const env = cfgStore.jobEnv(jobDir || os.tmpdir(), cfgStore.credentialFor(job.uid, cfg), cfg);
   const ctl = new AbortController();
   aborts.set(job.uid, ctl);
   try {
@@ -554,12 +576,13 @@ const matching = new Set();     // uids with a lookup in flight
  * `consent`, `shared`, `unprivileged`, `cap`) and for a call that ran and failed (`timeout`,
  * `auth`, `provider`, `missing`, `unusable`).
  */
-export async function match(uid, text) {
+export async function match(uid, text, selection) {
   if (!cfgStore.isEnabled() || !cfgStore.isConnected()) throw new CoachError('off', 'the Coach is not set up on this instance');
   const asked = cleanText(text);
   if (!asked) throw new CoachError('empty', 'nothing to look up');
   if (matching.has(uid)) throw new CoachError('busy', 'a lookup is already running');
-  const S = admit(uid, { lookup: true });
+  const cfg = requestConfig(selection);
+  const S = admit(uid, { lookup: true, cfg });
 
   const caps = cfgStore.load().caps || {};
   const { used, limit } = matchCapState(uid);
@@ -568,7 +591,6 @@ export async function match(uid, text) {
   // said "no more today", and a lookup is still their account.
   if (caps.instanceDaily > 0 && instanceUsedToday() >= caps.instanceDaily) throw new CoachError('cap', 'this instance has reached its daily limit');
 
-  const cfg = cfgStore.load();
   const adapter = adapterFor(cfg.provider);
   if (!adapter) throw new CoachError('off', 'the Coach is not set up on this instance');
   bumpMatchDaily(uid);
@@ -576,12 +598,12 @@ export async function match(uid, text) {
   matching.add(uid);
   const startedAt = Date.now();
   const log = (outcome, errorClass, detail) => cfgStore.logJob({
-    at: new Date().toISOString(), uid, kind: 'match', trigger: 'manual',
+    at: new Date().toISOString(), uid, provider: cfg.provider, kind: 'match', trigger: 'manual',
     outcome, errorClass: errorClass || null, ms: Date.now() - startedAt, detail: detail || null
   });
   const jobDir = adapter.spawns === false ? null : fs.mkdtempSync(path.join(os.tmpdir(), 'coach-'));
   try {
-    const env = cfgStore.jobEnv(jobDir || os.tmpdir(), cfgStore.credentialFor(uid));
+    const env = cfgStore.jobEnv(jobDir || os.tmpdir(), cfgStore.credentialFor(uid, cfg), cfg);
     const ids = jobDir && unprivilegedIds();
     if (ids) shareJobDir(jobDir, ids);
     const attempt = await runPipeline({

@@ -1,5 +1,8 @@
 // Turkish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Choose AI for this request": "Bu istek için yapay zekâ seç",
+  "the AI you choose": "seçtiğiniz yapay zekâ",
+  "Let users choose AI per request": "Her istekte yapay zekâ seçimine izin ver",
   "Routine or exercise": "Program veya egzersiz",
   "From history": "Geçmişten",
   "Already in the library": "Already in the library",

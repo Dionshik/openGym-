@@ -1,5 +1,8 @@
 // Thai UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Choose AI for this request": "เลือก AI สำหรับคำขอนี้",
+  "the AI you choose": "AI ที่คุณเลือก",
+  "Let users choose AI per request": "อนุญาตให้เลือก AI สำหรับแต่ละคำขอ",
   "Routine or exercise": "โปรแกรมหรือท่าออกกำลังกาย",
   "From history": "จากประวัติ",
   "Already in the library": "Already in the library",
