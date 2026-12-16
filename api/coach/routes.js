@@ -7,6 +7,8 @@
 import { candidatesFor, discoverLocal } from './core/local-discovery.js';
 import * as cfgStore from './config.js';
 import * as jobs from './jobs.js';
+import { routePatch, stopRelay } from './gemini-route.js';
+import { fetchFor } from './node-fetch.js';
 import * as foodJobs from './food-jobs.js';
 import * as logtextJobs from './logtext-jobs.js';
 import { computeCohort } from './cohort.js';
@@ -315,13 +317,14 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       const refusal = privilegeRefusal(adapter);
       const check = !adapter ? { ok: false, error: 'unknown provider' }
         : refusal ? { ok: false, error: refusal }
-        : await adapter.check(cfg, cfgStore.jobEnv(process.env.TMPDIR || '/tmp', cred?.ok ? cred : undefined));
+        : await adapter.check(cfg, cfgStore.jobEnv(process.env.TMPDIR || '/tmp', cred?.ok ? cred : undefined), { fetch: fetchFor(20000, cfg) });
       const log = cfg.log || [];
       const today = new Date().toISOString().slice(0, 10);
       json(res, 200, {
         disabledByEnv: cfgStore.COACH_DISABLED,
         chooseProvider: cfg.chooseProvider === true,
         pairReady: cfgStore.providerPair(cfg).length === 2,
+        geminiRoute: { enabled: !!cfg.geminiRoute?.enabled, saved: !!cfg.geminiRoute?.data },
         enabled: !!cfg.enabled,
         provider: cfg.provider,
         providers: Object.entries(cfgStore.PROVIDERS).map(([id, p]) => ({
@@ -400,6 +403,10 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
         patch.models = { ...current.models };
         if (body.model) patch.models[target] = String(body.model).slice(0, 80); else delete patch.models[target];
       }
+      if (body.geminiRoute !== undefined) {
+        try { patch.geminiRoute = routePatch(current.geminiRoute, body.geminiRoute); }
+        catch { return json(res, 400, { error: 'Check the VLESS link (TCP, TLS, UUID and port required).' }); }
+      }
       if (body.geminiModel !== undefined) {
         const model = typeof body.geminiModel === 'string' ? body.geminiModel.trim() : '';
         if (!model || model.length > 80) return json(res, 400, { error: 'invalid Gemini model' });
@@ -467,6 +474,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       const hostOf = cfg => { try { return new URL(baseUrlFor(target, cfg) || '').host; } catch { return ''; } };
       const before = hostOf(current);
       const saved = cfgStore.save(patch);
+      if (patch.geminiRoute) stopRelay();
       // The stored key is never read back, and it should not leave by another door either: sent
       // to a new host it is handed to whoever runs that host on the next model list or job. A
       // different host for the same provider means the key is entered again.
@@ -479,7 +487,12 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
 
     'POST /api/admin/coach/test': async (req, res) => {
       if (!requireAdmin(req, res)) return;
-      const r = await jobs.testRun();
+      const body = await readBody(req);
+      const cfg = cfgStore.load();
+      if (body.provider === 'gemini' && (cfg.authMode !== 'instance' || !cfgStore.authFor(cfg, 'gemini'))) {
+        return json(res, 200, { ok: false, error: 'Add a Gemini API key first.' });
+      }
+      const r = await jobs.testRun(body.provider === 'gemini' ? { ...cfg, provider: 'gemini' } : cfg);
       json(res, 200, r);
     },
 
@@ -498,7 +511,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       if (!adapter || typeof adapter.models !== 'function') return json(res, 200, { ok: false, error: 'this provider does not list models', models: [] });
       const cred = cfgStore.credentialFor(cfgStore.boundUidFor(cfg));
       const env = cfgStore.jobEnv(process.env.TMPDIR || '/tmp', cred.ok ? cred : undefined);
-      json(res, 200, await adapter.models(cfg, env));
+      json(res, 200, await adapter.models(cfg, env, { fetch: fetchFor(20000, cfg) }));
     },
 
     /* Ollama, LM Studio or llama.cpp next to the api (same compose project, the Docker host, this

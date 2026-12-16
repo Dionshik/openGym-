@@ -425,6 +425,9 @@ export default function AdminCoach() {
           </>}
         </div>}
 
+      {gemini && d.authMode === 'instance' && d.geminiRoute &&
+        <GeminiRoute route={d.geminiRoute} connected={gemini.connected} busy={busy} setBusy={setBusy} reload={load} />}
+
       {/* ---------- advanced ---------- */}
       <details className="adm-fold">
         <summary>{adminT('Advanced')}{' '}<Icon name="chevronRight" className="chev" /></summary>
@@ -630,6 +633,52 @@ function SetupTokenSheet({ close, onDone, label }) {
     <Button variant="primary" disabled={busy || !token.trim()} onClick={save}>{adminT('Save token')}</Button>
     <div style={{ height: 8 }} />
   </>
+}
+
+function GeminiRoute({ route, connected, busy, setBusy, reload }) {
+  const [link, setLink] = useState('')
+  const [enabled, setEnabled] = useState(route.enabled)
+  const [result, setResult] = useState(null)
+  const dirty = enabled !== route.enabled || !!link.trim()
+  const save = async () => {
+    setBusy(true)
+    setResult(null)
+    try {
+      const geminiRoute = { enabled, link: link.trim() || undefined }
+      await api('/api/admin/coach/config', { method: 'POST', body: JSON.stringify({ geminiRoute }) })
+      setLink('')
+      setResult({ ok: true, text: t('Saved') })
+      await reload()
+    } catch (e) { setResult({ ok: false, text: e.message }) }
+    finally { setBusy(false) }
+  }
+  const test = async () => {
+    setBusy(true)
+    setResult({ text: t('Checking…') })
+    try {
+      const reply = await api('/api/admin/coach/test', { method: 'POST', body: JSON.stringify({ provider: 'gemini' }), timeout: 150000 })
+      setResult({ ok: reply.ok, text: reply.ok ? adminT('Coach test passed') : reply.error || adminT('Test failed') })
+    } catch (e) { setResult({ ok: false, text: e.message }) }
+    finally { setBusy(false) }
+  }
+  return <div className="adm-fold" style={{ padding: 14 }}>
+    <div className="adm-kv">
+      <b>{t('Route Gemini through Xray')}</b>
+      <Switch aria-label={t('Route Gemini through Xray')} checked={enabled} disabled={busy}
+        onChange={v => { setEnabled(v); setResult(null) }} />
+    </div>
+    <div className="adm-field" style={{ marginTop: 10 }}>
+      <label htmlFor="gemini-route">{adminT('VLESS (TCP + TLS)')}{route.saved && ' · ' + t('Saved')}</label>
+      <TextField id="gemini-route" type="password" autoComplete="new-password" spellCheck={false} autoCapitalize="none"
+        placeholder={route.saved ? t('Replace') : adminT('vless://…')} maxLength={4096} value={link} disabled={busy}
+        onChange={e => { setLink(e.target.value); setResult(null); if (e.target.value.trim()) setEnabled(true) }} />
+    </div>
+    <div className="adm-actions">
+      <Button size="sm" variant="tinted" onClick={save} disabled={busy || !dirty || (enabled && !link.trim() && !route.saved)}>{t('Save')}</Button>
+      <Button size="sm" variant="primary" icon="check" onClick={test} disabled={busy || dirty || !connected}>{t('Test Gemini')}</Button>
+    </div>
+    {result && <div role="status" className={'adm-result ' + (result.ok == null ? '' : result.ok ? 'ok' : 'bad')}>{result.text}</div>}
+  </div>
 }
 
 function ApiKeySheet({ close, onDone, label, placeholder, optional, provider }) {

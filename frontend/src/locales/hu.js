@@ -1,5 +1,7 @@
 // Hungarian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Route Gemini through Xray": "Gemini csatlakoztatása Xrayen keresztül",
+  "Test Gemini": "Gemini tesztelése",
   "Choose AI for this request": "Válassz MI-t ehhez a kéréshez",
   "the AI you choose": "a kiválasztott MI",
   "Let users choose AI per request": "MI választása kérésenként",

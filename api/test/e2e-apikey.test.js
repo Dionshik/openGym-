@@ -272,3 +272,19 @@ test('manual provider choices are isolated, consented, and rechecked after queui
   assert.equal(status.last.errorClass, 'off');
   assert.equal(seen.length, 0);
 });
+
+test('the dedicated Gemini test uses its own key and model with LocalAI selected', async () => {
+  seen.length = 0;
+  cfg.save({ enabled: true, provider: 'compatible', authMode: 'instance', auth: {}, boundUid: {},
+    models: { compatible: 'local', gemini: 'gem-text' }, providerOptions: { gemini: { baseUrl: BASE } } });
+  const testGemini = () => call('POST /api/admin/coach/test', { provider: 'gemini' });
+  assert.equal((await testGemini()).body.ok, false);
+  assert.equal(seen.length, 0);
+  await call('POST /api/admin/coach/connect', { provider: 'gemini', type: 'apikey', token: 'test-secret' });
+  answerWith = { coach_contract: 1, ok: true };
+  const res = await testGemini();
+  assert.equal(res.body.ok, true);
+  assert.equal(cfg.load().provider, 'compatible');
+  assert.ok(seen.some(row => row.url.startsWith('/v1beta/models/gem-text:')));
+  assert.ok(seen.every(row => row.headers['x-goog-api-key'] === 'test-secret'));
+});

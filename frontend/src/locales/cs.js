@@ -1,5 +1,7 @@
 // Czech UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Route Gemini through Xray": "Připojit Gemini přes Xray",
+  "Test Gemini": "Otestovat Gemini",
   "Choose AI for this request": "Vyberte AI pro tento požadavek",
   "the AI you choose": "vámi zvolené AI",
   "Let users choose AI per request": "Povolit výběr AI pro každý požadavek",

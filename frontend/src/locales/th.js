@@ -1,5 +1,7 @@
 // Thai UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Route Gemini through Xray": "เชื่อมต่อ Gemini ผ่าน Xray",
+  "Test Gemini": "ทดสอบ Gemini",
   "Choose AI for this request": "เลือก AI สำหรับคำขอนี้",
   "the AI you choose": "AI ที่คุณเลือก",
   "Let users choose AI per request": "อนุญาตให้เลือก AI สำหรับแต่ละคำขอ",

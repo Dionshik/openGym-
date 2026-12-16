@@ -1,5 +1,7 @@
 // Lithuanian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Route Gemini through Xray": "Jungtis prie Gemini per Xray",
+  "Test Gemini": "Tikrinti Gemini",
   "Choose AI for this request": "Pasirinkite DI šiai užklausai",
   "the AI you choose": "pasirinktam DI",
   "Let users choose AI per request": "Leisti rinktis DI kiekvienai užklausai",

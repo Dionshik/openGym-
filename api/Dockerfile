@@ -31,6 +31,9 @@ FROM node:26-alpine AS os
 
 WORKDIR /app
 
+# Xray is started only for Gemini requests with an enabled VLESS route.
+COPY --from=ghcr.io/xtls/xray-core:26.10.31@sha256:ceabeac03a89d991d2a247361825c1d1d2e9c91cd5dc010f298c7dc0c2f325c9 /usr/local/bin/xray /usr/local/bin/xray
+
 # The base image is rebuilt on node's schedule, not alpine's: between two node releases the
 # alpine packages it ships (openssl above all) fall behind their fixes. Taking the upgrades at
 # build time keeps the published image at alpine's current state without waiting for node.

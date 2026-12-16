@@ -1,4 +1,6 @@
 export default {
+  "Route Gemini through Xray": "透過 Xray 連線至 Gemini",
+  "Test Gemini": "測試 Gemini",
   "Choose AI for this request": "選擇本次請求使用的 AI",
   "the AI you choose": "你選擇的 AI",
   "Let users choose AI per request": "允許使用者每次選擇 AI",

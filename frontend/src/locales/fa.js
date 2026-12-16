@@ -1,5 +1,7 @@
 // Persian UI strings. Keys are the English source strings.
 export default {
+  "Route Gemini through Xray": "اتصال Gemini از طریق Xray",
+  "Test Gemini": "آزمایش Gemini",
   "Choose AI for this request": "هوش مصنوعی این درخواست را انتخاب کنید",
   "the AI you choose": "هوش مصنوعی منتخب شما",
   "Let users choose AI per request": "انتخاب هوش مصنوعی برای هر درخواست",

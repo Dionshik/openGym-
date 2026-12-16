@@ -522,7 +522,7 @@ async function execute(job) {
       adapter, cfg, kind: job.kind, payload, model: cfgStore.modelFor(cfg), timeoutMs: TIMEOUT_MS,
       // The HTTP adapters take the fetch and the abort signal they are given; the runtime
       // adapters ignore both.
-      invokeOpts: { jobDir, env, fetch: fetchFor(TIMEOUT_MS), signal: ctl.signal, maxTokens: cfg.maxOutputTokens, ...(useWeb ? { web: true } : {}) }
+      invokeOpts: { jobDir, env, fetch: fetchFor(TIMEOUT_MS, cfg), signal: ctl.signal, maxTokens: cfg.maxOutputTokens, ...(useWeb ? { web: true } : {}) }
     });
     if (!attempt.ok) {
       // Cancelled by a forget, not failed by the provider: the log must not blame the job budget.
@@ -609,7 +609,7 @@ export async function match(uid, text, selection) {
     const attempt = await runPipeline({
       adapter, cfg, kind: 'match', payload: buildMatchPayload(S, asked),
       model: cfgStore.modelFor(cfg), timeoutMs: MATCH_TIMEOUT_MS,
-      invokeOpts: { jobDir, env, fetch: fetchFor(MATCH_TIMEOUT_MS) }
+      invokeOpts: { jobDir, env, fetch: fetchFor(MATCH_TIMEOUT_MS, cfg) }
     });
     if (!attempt.ok) {
       log('failed', attempt.errorClass, attempt.detail);
@@ -696,8 +696,7 @@ export function prepareJobDir(jobDir) {
 }
 export function cleanJobDir(jobDir) { if (jobDir) removeJobDir(jobDir, unprivilegedIds()); }
 
-export async function testRun() {
-  const cfg = cfgStore.load();
+export async function testRun(cfg = cfgStore.load()) {
   const adapter = adapterFor(cfg.provider);
   if (!adapter) return { ok: false, error: 'no provider configured' };
   // The same gate as enqueue: this spawns the runtime a job would, and without the drop the
@@ -710,13 +709,13 @@ export async function testRun() {
     // mode that is the bound profile's credential — the one the round-trip is meant to prove —
     // and in per-profile mode it is nobody's, which is the honest answer: an admin cannot test
     // a credential that belongs to a profile.
-    const env = cfgStore.jobEnv(jobDir || os.tmpdir(), cfgStore.credentialFor(cfgStore.boundUidFor(cfg)));
+    const env = cfgStore.jobEnv(jobDir || os.tmpdir(), cfgStore.credentialFor(cfgStore.boundUidFor(cfg), cfg), cfg);
     const ids = jobDir && unprivilegedIds();
     if (ids) shareJobDir(jobDir, ids);
-    const check = await adapter.check(cfg, env);
+    const check = await adapter.check(cfg, env, { fetch: fetchFor(20000, cfg) });
     if (!check.ok) return { ok: false, error: check.error || 'the provider runtime could not be run' };
     const r = await adapter.invoke({
-      cfg, jobDir, env, model: cfgStore.modelFor(cfg), timeoutMs: 90000, fetch: fetchFor(90000),
+      cfg, jobDir, env, model: cfgStore.modelFor(cfg), timeoutMs: 90000, fetch: fetchFor(90000, cfg),
       prompt: 'Reply with exactly this JSON object and nothing else: {"coach_contract":1,"ok":true}'
     });
     if (r.timedOut) return { ok: false, version: check.version, error: 'the provider did not answer in time' };

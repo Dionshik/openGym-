@@ -228,8 +228,8 @@ export function load() {
 }
 export function save(patch) {
   const next = { ...load(), ...patch };
-  cache = next;
   atomicWrite(FILE, JSON.stringify(next, null, 2), 0o600);
+  cache = next;
   return next;
 }
 // Test seam: forget the in-memory copy so the next load() re-reads from disk.

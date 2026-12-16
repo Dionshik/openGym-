@@ -129,7 +129,7 @@ async function run({ job, payload }) {
     const attempt = await runPipeline({
       adapter, cfg, kind: KIND, payload,
       model: cfgStore.modelFor(cfg), timeoutMs: jobs.TIMEOUT_MS, maxTokens: LOG_MAX_TOKENS,
-      invokeOpts: { jobDir, env, fetch: fetchFor(jobs.TIMEOUT_MS), signal: job.ctl.signal }
+      invokeOpts: { jobDir, env, fetch: fetchFor(jobs.TIMEOUT_MS, cfg), signal: job.ctl.signal }
     });
     if (job.endedAt) return;                     // cancelled while the provider was thinking
     if (!attempt.ok) return end(job, { code: attempt.errorClass || 'provider', detail: attempt.detail });

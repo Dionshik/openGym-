@@ -1,5 +1,7 @@
 // Hebrew UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Route Gemini through Xray": "חיבור Gemini דרך Xray",
+  "Test Gemini": "בדיקת Gemini",
   "Choose AI for this request": "בחירת מודל לבקשה זו",
   "the AI you choose": "המודל שבחרת",
   "Let users choose AI per request": "לאפשר בחירת מודל בכל בקשה",

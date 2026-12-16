@@ -12,6 +12,7 @@
 // undici's own fetch alongside its Agent, so the dispatcher option is honoured by the same
 // undici version on every Node the image or a dev box happens to run.
 import { fetch as undiciFetch, Agent } from 'undici';
+import { geminiDispatcher } from './gemini-route.js';
 
 const GRACE_MS = 15000;
 
@@ -27,7 +28,14 @@ export function dispatcherFor(timeoutMs) {
 }
 
 /** fetch(url, init) that will wait `timeoutMs` for the provider; AbortController still wins. */
-export function fetchFor(timeoutMs) {
+export function fetchFor(timeoutMs, cfg) {
+  if (cfg?.provider === 'gemini' && cfg.geminiRoute?.enabled) {
+    const { data } = cfg.geminiRoute;
+    return async (url, init = {}) => {
+      const relay = await geminiDispatcher(data, url);
+      return undiciFetch(url, { ...init, dispatcher: relay, redirect: 'error' });
+    };
+  }
   const dispatcher = dispatcherFor(timeoutMs);
   return (url, init = {}) => undiciFetch(url, { ...init, dispatcher });
 }

@@ -1,5 +1,7 @@
 // Korean UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Route Gemini through Xray": "Xray를 통해 Gemini 연결",
+  "Test Gemini": "Gemini 테스트",
   "Choose AI for this request": "이 요청에 사용할 AI 선택",
   "the AI you choose": "선택한 AI",
   "Let users choose AI per request": "요청마다 AI 선택 허용",

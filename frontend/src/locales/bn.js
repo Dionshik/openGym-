@@ -1,5 +1,7 @@
 // Bengali UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Route Gemini through Xray": "Xray দিয়ে Gemini ব্যবহার করুন",
+  "Test Gemini": "Gemini পরীক্ষা করুন",
   "Choose AI for this request": "এই অনুরোধের জন্য এআই বেছে নিন",
   "the AI you choose": "আপনার পছন্দের এআই",
   "Let users choose AI per request": "প্রতি অনুরোধে এআই বেছে নিতে দিন",

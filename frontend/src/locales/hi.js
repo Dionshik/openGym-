@@ -1,5 +1,7 @@
 // Hindi UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Route Gemini through Xray": "Gemini को Xray के ज़रिए कनेक्ट करें",
+  "Test Gemini": "Gemini जाँचें",
   "Choose AI for this request": "इस अनुरोध के लिए एआई चुनें",
   "the AI you choose": "आपकी पसंद के एआई",
   "Let users choose AI per request": "हर अनुरोध के लिए एआई चुनने दें",

@@ -1,5 +1,7 @@
 // Simplified Chinese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Route Gemini through Xray": "通过 Xray 连接 Gemini",
+  "Test Gemini": "测试 Gemini",
   "Choose AI for this request": "选择本次请求使用的 AI",
   "the AI you choose": "你选择的 AI",
   "Let users choose AI per request": "允许用户每次选择 AI",

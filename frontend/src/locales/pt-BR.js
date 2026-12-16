@@ -4,6 +4,8 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  "Route Gemini through Xray": "Conectar o Gemini via Xray",
+  "Test Gemini": "Testar o Gemini",
   "Choose AI for this request": "Escolha a IA para esta solicitação",
   "the AI you choose": "a IA que você escolher",
   "Let users choose AI per request": "Permitir escolher a IA a cada solicitação",

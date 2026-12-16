@@ -1,5 +1,7 @@
 // Russian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Route Gemini through Xray": "Подключать Gemini через Xray",
+  "Test Gemini": "Проверить Gemini",
   "Choose AI for this request": "Кому отправить запрос?",
   "the AI you choose": "выбранному ИИ",
   "Let users choose AI per request": "Разрешить выбор ИИ для каждого запроса",

@@ -1,5 +1,7 @@
 // Indonesian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Route Gemini through Xray": "Hubungkan Gemini melalui Xray",
+  "Test Gemini": "Uji Gemini",
   "Choose AI for this request": "Pilih AI untuk permintaan ini",
   "the AI you choose": "AI pilihan Anda",
   "Let users choose AI per request": "Izinkan pengguna memilih AI per permintaan",

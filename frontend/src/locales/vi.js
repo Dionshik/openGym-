@@ -1,5 +1,7 @@
 // Vietnamese UI strings. Generated for openGym.
 export default {
+  "Route Gemini through Xray": "Kết nối Gemini qua Xray",
+  "Test Gemini": "Kiểm tra Gemini",
   "Choose AI for this request": "Chọn AI cho yêu cầu này",
   "the AI you choose": "AI bạn chọn",
   "Let users choose AI per request": "Cho phép chọn AI cho từng yêu cầu",

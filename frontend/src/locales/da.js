@@ -1,6 +1,8 @@
 // Danish UI strings. Keys are the English source strings (see lib/i18n.js).
 // Started by @jonasdkgit (#1039); the strings the app learnt since were filled in by the maintainer.
 export default {
+  "Route Gemini through Xray": "Brug Gemini via Xray",
+  "Test Gemini": "Test Gemini",
   "Choose AI for this request": "Vælg AI til denne forespørgsel",
   "the AI you choose": "den AI du vælger",
   "Let users choose AI per request": "Lad brugere vælge AI pr. forespørgsel",

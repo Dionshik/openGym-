@@ -26,3 +26,7 @@ docs
 .claude
 .agents
 *.log
+
+# One-time Gemini relay credentials
+*.vless
+**/*.vless

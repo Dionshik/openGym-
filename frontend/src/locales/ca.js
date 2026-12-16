@@ -1,5 +1,7 @@
 // Catalan UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Route Gemini through Xray": "Connecta Gemini a través de Xray",
+  "Test Gemini": "Prova Gemini",
   "Choose AI for this request": "Tria la IA per a aquesta petició",
   "the AI you choose": "la IA que triïs",
   "Let users choose AI per request": "Permet triar la IA per a cada petició",

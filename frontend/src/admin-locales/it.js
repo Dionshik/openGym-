@@ -1,6 +1,8 @@
 // Italian pilot pack for the operator-only dashboard. English is the source and remains the
 // fallback for every other language until a complete admin pack exists.
 export default {
+  'vless://…': 'vless://…',
+  'VLESS (TCP + TLS)': 'VLESS (TCP + TLS)',
   'Configure both the compatible endpoint and Gemini. Scheduled reviews use the main provider.': 'Configura sia il servizio compatibile sia Gemini. Le revisioni programmate usano il provider principale.',
   'never': 'mai', 'just now': 'proprio ora', '{0} min ago': '{0} min fa', '{0} h ago': '{0} h fa', '{0} d ago': '{0} g fa',
   'Copied': 'Copiato', 'Done': 'Fatto', 'Loading…': 'Caricamento…', 'Reset code for {0}': 'Codice di reimpostazione per {0}', 'copy code': 'copia codice',

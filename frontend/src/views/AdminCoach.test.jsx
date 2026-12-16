@@ -825,3 +825,21 @@ it('adds Gemini to a compatible server and enables the picker without switching 
   await tap(toggle())
   expect(sent('/api/admin/coach/config').map(r => r.body)).toEqual([{ geminiModel: 'gem-lite' }, { chooseProvider: true }])
 })
+
+it('saves a masked route and tests Gemini while LocalAI remains selected', async () => {
+  const providers = [...PROVIDERS, { id: 'gemini', label: 'Google Gemini', connected: true }]
+  mocks.routes['/api/admin/coach'] = status({ provider: 'compatible', providers, baseUrl: 'https://localai.test',
+    geminiRoute: { saved: false, enabled: false } })
+  await mount()
+  const field = host.querySelector('#gemini-route')
+  expect(field.type).toBe('password')
+  await blurWith(field, 'vless://test-only')
+  expect(btn('Test Gemini').disabled).toBe(true)
+  mocks.routes['/api/admin/coach'].geminiRoute = { saved: true, enabled: true }
+  await tap(btn('Save'))
+  expect(sent('/api/admin/coach/config').at(-1).body).toEqual({ geminiRoute: { enabled: true, link: 'vless://test-only' } })
+  expect(field.value).toBe('')
+  await tap(btn('Test Gemini'))
+  expect(sent('/api/admin/coach/test').at(-1).body).toEqual({ provider: 'gemini' })
+  expect(sent('/api/admin/coach/config')).toHaveLength(1)
+})

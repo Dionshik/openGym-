@@ -136,7 +136,7 @@ async function run({ job, payload, image }) {
       adapter, cfg, kind: job.kind, payload,
       model: image ? cfgStore.visionModelFor(cfg) : cfgStore.modelFor(cfg),
       timeoutMs: jobs.TIMEOUT_MS, images: image ? [image] : null, maxTokens: FOOD_MAX_TOKENS,
-      invokeOpts: { jobDir, env, fetch: fetchFor(jobs.TIMEOUT_MS), signal: job.ctl.signal }
+      invokeOpts: { jobDir, env, fetch: fetchFor(jobs.TIMEOUT_MS, cfg), signal: job.ctl.signal }
     });
     if (job.endedAt) return;                     // cancelled while the provider was thinking
     if (!attempt.ok) return end(job, { code: attempt.errorClass || 'provider', detail: attempt.detail });
@@ -208,7 +208,7 @@ export async function probeVision() {
   if (adapter.spawns !== false) return { ok: true, seen: true, model, note: 'the built-in test provider answers from a script and looks at nothing' };
   const env = cfgStore.jobEnv(os.tmpdir(), cfgStore.credentialFor(cfgStore.boundUidFor(cfg)));
   const r = await adapter.invoke({
-    cfg, env, model, timeoutMs: 120000, fetch: fetchFor(120000), maxTokens: 200,
+    cfg, env, model, timeoutMs: 120000, fetch: fetchFor(120000, cfg), maxTokens: 200,
     system: 'You are shown one picture. Answer with JSON only.',
     prompt: 'The picture is a square of a single flat colour. Reply with exactly this JSON object, naming the colour in English: {"coach_contract":1,"colour":"<colour>"}',
     images: [{ mime: 'image/png', data: solidPng(220, 30, 30).toString('base64') }]

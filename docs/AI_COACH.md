@@ -203,6 +203,24 @@ the vision model for a photo. To retry after a failure, submit again and pick th
 provider. The server verifies the choice again before execution. The profile's daily
 limits cover both providers together. Scheduled reviews use the main provider.
 
+### Route Gemini through Xray
+
+The Linux API image includes Xray. In **Admin dashboard → AI Coach → Route Gemini
+through Xray**, paste a VLESS TCP/TLS URI, save and press **Test Gemini**. The test
+uses the stored Gemini key and a small fixed prompt. It works while LocalAI is the
+main provider. Turning the route off retains the encrypted link for later use.
+To replace it, paste a new URI and save.
+
+For first deployment, place a single VLESS URI in a private file named
+`data/gemini.vless` (mode 0600) on the API host. On startup, if the route has never
+been configured, the API encrypts the settings in `coach.json`, enables routing,
+and removes the imported file. Check the admin card after deployment.
+
+Only server-side Gemini requests use the relay, including model lists, Coach tests,
+food photos and exercise illustrations. It forwards to Google's Gemini API over a
+private Unix socket. A failed relay makes the request fail. The server keeps TLS
+certificate checks enabled. Device-only API keys use the phone's connection.
+
 ### With an API key (Anthropic, OpenAI, Gemini, compatible)
 
 **1. Get a key** from the provider's own console. For a compatible endpoint, get the URL it

@@ -1,5 +1,7 @@
 // Arabic UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Route Gemini through Xray": "توجيه Gemini عبر Xray",
+  "Test Gemini": "اختبار Gemini",
   "Choose AI for this request": "اختر الذكاء الاصطناعي لهذا الطلب",
   "the AI you choose": "خدمة الذكاء الاصطناعي التي تختارها",
   "Let users choose AI per request": "السماح باختيار الذكاء الاصطناعي لكل طلب",

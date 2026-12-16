@@ -2,6 +2,8 @@
 export const metadata = { description: 'Diario personale di allenamento e peso corporeo' }
 
 export default {
+  "Route Gemini through Xray": "Connetti Gemini tramite Xray",
+  "Test Gemini": "Prova Gemini",
   "Choose AI for this request": "Scegli l’IA per questa richiesta",
   "the AI you choose": "l’IA che scegli",
   "Let users choose AI per request": "Consenti di scegliere l’IA per ogni richiesta",

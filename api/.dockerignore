@@ -5,3 +5,7 @@ node_modules
 test
 *.test.js
 *.log
+
+# One-time Gemini relay credentials
+*.vless
+**/*.vless

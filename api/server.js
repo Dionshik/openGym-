@@ -13,6 +13,7 @@ import {
 } from '@simplewebauthn/server';
 import webpush from 'web-push';
 import * as coachConfig from './coach/config.js';
+import { importRoute, stopRelay } from './coach/gemini-route.js';
 import * as coachJobs from './coach/jobs.js';
 import { coachRoutes } from './coach/routes.js';
 import { createIllustrations } from './illustrations.js';
@@ -173,6 +174,7 @@ coachConfig.ensureCredentialHome();
 const secretFile = path.join(DATA, 'secret');
 if (!fs.existsSync(secretFile)) fs.writeFileSync(secretFile, crypto.randomBytes(32).toString('hex'), { mode: 0o600 });
 const SECRET = fs.readFileSync(secretFile, 'utf8').trim();
+importRoute(DATA);
 // Integrations (integrations/, docs/INTEGRATIONS.md): off unless INTEGRATIONS names some. Their
 // connections live in DATA_DIR/integrations/, sealed with a key derived from SECRET.
 const integrations = createIntegrations({ dataDir: DATA, secret: SECRET, version: '1' });
@@ -4028,5 +4030,6 @@ installShutdown({
   closers: [
     () => saveDb(),
     () => adminSocket?.close(),
+    stopRelay,
   ],
 });

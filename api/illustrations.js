@@ -3,6 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { sniffMedia, HASH_RE } from './media.js';
 import { libraryHas } from './coach/core/library.js';
+import { fetchFor } from './coach/node-fetch.js';
 import { baseUrlFor, basicHeader } from './coach/core/providers.js';
 
 const MAX = 4 * 1024 * 1024;
@@ -66,7 +67,8 @@ export async function generateArt(settings, prompt, coach, fetcher = fetch) {
     : token ? { authorization: rec.type === 'basic' ? basicHeader(token) : 'Bearer ' + token } : {};
   const request = google ? { model, input: [{ type: 'text', text: prompt }], store: false }
     : { model, prompt, n: 1, response_format: 'b64_json', size: '1024x1024' };
-  const raw = await bytes(fetcher, url, { method: 'POST', headers: { ...auth, 'content-type': 'application/json' },
+  const transport = google && cfg.geminiRoute?.enabled ? fetchFor(120000, { ...cfg, provider }) : fetcher;
+  const raw = await bytes(transport, url, { method: 'POST', headers: { ...auth, 'content-type': 'application/json' },
     body: JSON.stringify(request) }, MAX * 2);
   const result = JSON.parse(raw.toString());
   if (google) {

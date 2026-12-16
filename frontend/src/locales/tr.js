@@ -1,5 +1,7 @@
 // Turkish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Route Gemini through Xray": "Gemini’ye Xray üzerinden bağlan",
+  "Test Gemini": "Gemini’yi test et",
   "Choose AI for this request": "Bu istek için yapay zekâ seç",
   "the AI you choose": "seçtiğiniz yapay zekâ",
   "Let users choose AI per request": "Her istekte yapay zekâ seçimine izin ver",

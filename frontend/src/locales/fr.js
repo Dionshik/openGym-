@@ -1,5 +1,7 @@
 // French UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Route Gemini through Xray": "Connecter Gemini via Xray",
+  "Test Gemini": "Tester Gemini",
   "Choose AI for this request": "Choisir l’IA pour cette demande",
   "the AI you choose": "l’IA de votre choix",
   "Let users choose AI per request": "Autoriser le choix de l’IA à chaque demande",

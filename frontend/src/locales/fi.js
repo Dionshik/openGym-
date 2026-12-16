@@ -1,5 +1,7 @@
 // Finnish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Route Gemini through Xray": "Yhdistä Gemini Xrayn kautta",
+  "Test Gemini": "Testaa Gemini",
   "Choose AI for this request": "Valitse tekoäly tälle pyynnölle",
   "the AI you choose": "valitsemallesi tekoälylle",
   "Let users choose AI per request": "Salli tekoälyn valinta jokaiselle pyynnölle",
