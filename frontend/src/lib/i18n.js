@@ -7,12 +7,12 @@ import { useSyncExternalStore } from 'react'
 import {
   LANGS, INSTR_LANGS, EXERCISE_NAME_LANGS, DATE_LOCALES, DERIVED_LOCALES, RTL_LANGS,
   getLang, dateLocale, t, tn, instrFor, exerciseNameFor, exerciseNameSearchText, getVersion,
-  baseLang, derivePack, _setLangState, exerciseNameClass, descFor, instrTranslated, _setDetailsLoader, _setDetails, _detailsFailed
-} from './i18n-core.js'
+  baseLang, derivePack, _setLangState, exerciseNameClass, exerciseOwnName, exerciseOwnNameClass, exerciseAsTypedClass, descFor, instrTranslated, _setDetailsLoader, _setDetails, _detailsFailed
+} from './i18n-core.ts'
 
 export {
   LANGS, INSTR_LANGS, EXERCISE_NAME_LANGS, DATE_LOCALES, DERIVED_LOCALES, RTL_LANGS,
-  getLang, dateLocale, t, tn, instrFor, instrTranslated, descFor, exerciseNameFor, exerciseNameSearchText, exerciseNameClass, baseLang
+  getLang, dateLocale, t, tn, instrFor, instrTranslated, descFor, exerciseNameFor, exerciseNameSearchText, exerciseNameClass, exerciseOwnName, exerciseOwnNameClass, exerciseAsTypedClass, baseLang
 }
 
 // Vite code-splits locale, instruction and exercise-name packs via import.meta.glob. They are
@@ -72,20 +72,21 @@ export async function setLang(l, showEn, enOnly) {
   lastShowEn = show
   lastEnOnly = only
   const base = baseLang(l)
-  let dict = {}, instr = null, exerciseNames = null, exerciseAliases = null
-  try { dict = base === 'en' ? {} : (await localePacks['../locales/' + base + '.js']()).default } catch (e) { dict = {} }
-  try { instr = base === 'en' || !INSTR_LANGS.includes(base) ? null : (await instrPacks['../instr/' + base + '.js']()).default } catch (e) { instr = null }
+  // The three packs are fetched side by side: one after the other, a start in any language but
+  // English waited three round trips before Home could draw.
+  const pack = async (packs, key, fallback) => { try { return (await packs[key]()).default } catch (e) { return fallback } }
+  let [dict, instr, exerciseNames] = await Promise.all([
+    base === 'en' ? {} : pack(localePacks, '../locales/' + base + '.js', {}),
+    base === 'en' || !INSTR_LANGS.includes(base) ? null : pack(instrPacks, '../instr/' + base + '.js', null),
+    base === 'en' || !EXERCISE_NAME_LANGS.includes(base) ? null : pack(exerciseNamePacks, '../exercise-names/' + base + '.js', null),
+  ])
+  let exerciseAliases = null
   // A language may have steps for the extra rows without having any for the upstream ones, or
   // the other way round; either pack on its own is a complete answer for the rows it covers.
   try {
     const extra = instrExtraPacks['../instr-extra/' + base + '.js']
     if (extra && base !== 'en' && INSTR_LANGS.includes(base)) instr = { ...(instr || {}), ...(await extra()).default }
   } catch (e) { /* the upstream pack alone */ }
-  try {
-    exerciseNames = base === 'en' || !EXERCISE_NAME_LANGS.includes(base)
-      ? null
-      : (await exerciseNamePacks['../exercise-names/' + base + '.js']()).default
-  } catch (e) { exerciseNames = null }
   // The extra rows' names on top of the catalogue's (they never share an id), with their aliases.
   // Either pack alone is a complete answer for the rows it covers.
   try {
@@ -102,6 +103,9 @@ export async function setLang(l, showEn, enOnly) {
   document.documentElement.dir = RTL_LANGS.has(l) ? 'rtl' : 'ltr'
   notify()
 }
+
+/** Called after every language change (the Apple Watch link sends the watch its new words). */
+export function onLangChange(fn) { subs.add(fn); return () => subs.delete(fn) }
 
 // Re-renders the subscribing component (and its children) whenever the language changes.
 export function useLang() {

@@ -10,7 +10,7 @@ vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast }) } }))
 
 import { api } from '../lib/api.js'
 import { DEF, useStore } from './useStore.js'
-import { EXIDX, allExercises, registerPool } from '../lib/exercises.js'
+import { EXIDX, allExercises, registerPool } from '../lib/exercises.ts'
 
 const clone = value => JSON.parse(JSON.stringify(value))
 const shared = (over = {}) => ({ id: 'cshared', n: 'Sled pull-through', bp: 'upper legs', eq: 'weighted', tg: 'gluteal', primaries: ['gluteal'], secondaries: [], muscleGroups: ['gluteal'], sm: [], desc: '', ...over })

@@ -10,7 +10,7 @@ import { api } from './api.js'
 import { DEMO } from './demo.js'
 import { MOBILE } from './mobile.js'
 import { t } from './i18n.js'
-import { todayISO } from './format.js'
+import { todayISO } from './format.ts'
 import { useStore } from '../store/useStore.js'
 import { lookupErrorText } from './coach-api.js'
 

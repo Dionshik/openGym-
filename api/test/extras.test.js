@@ -11,7 +11,7 @@ import { tempData, sampleState } from './helpers.mjs';
 tempData();
 const payload = await import('../coach/core/payload.js');
 const { grantedExtras, bodySection, nutritionSection } = await import('../coach/core/extras.js');
-const { OPTIONAL_CATEGORIES, DATA_CATEGORIES } = await import('../coach/core/categories.js');
+const { EXTRA_CATEGORIES, DATA_CATEGORIES } = await import('../coach/core/categories.js');
 const { PROMPTS } = await import('../coach/core/prompts.js');
 
 const TODAY = new Date();
@@ -45,8 +45,8 @@ const consent = extra => ({ coach: { consent: { agreedAt: '2026-01-01T00:00:00Z'
 const build = (S, kind = 'review') => payload.build(S, { handle: 'h'.repeat(16), kind });
 
 test('there are two optional categories, and they are not among the ones consent covers', () => {
-  assert.deepEqual([...OPTIONAL_CATEGORIES], ['bodyProfile', 'nutrition']);
-  for (const k of OPTIONAL_CATEGORIES) assert.ok(!DATA_CATEGORIES.includes(k));
+  assert.deepEqual([...EXTRA_CATEGORIES], ['bodyProfile', 'nutrition']);
+  for (const k of EXTRA_CATEGORIES) assert.ok(!DATA_CATEGORIES.includes(k));
 });
 
 test('a profile that agreed to the Coach and switched nothing on sends neither — whatever it has stored', () => {

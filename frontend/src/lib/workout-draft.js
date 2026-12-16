@@ -6,8 +6,8 @@
 // This module turns that into the draft the person checks: which exercise each line most likely
 // is and whether to ask, what the rows become on the workout screen, and the weights in the
 // person's own unit. Pure, so the decisions are testable without a sheet.
-import { EXIDX } from './exercises.js'
-import { buildSets, defaultConfig, freestyleConfig, modeOf } from './history.js'
+import { EXIDX } from './exercises.ts'
+import { buildSets, defaultConfig, freestyleConfig, modeOf } from './history.ts'
 import { candidatesFor } from './exercise-match.js'
 import { exercisePieces, readSet, setsFromText, unitFromText } from '../../../api/coach/core/logtext-parse.js'
 

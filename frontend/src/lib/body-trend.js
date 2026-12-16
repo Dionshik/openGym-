@@ -20,7 +20,7 @@
  */
 import { isGirth, siteOf, SITE_MUSCLES } from './body.js'
 export { TAPE_DETECTABLE_CM } from './body.js'
-import { weeklySetsDone, plannedWeeklySets } from './muscles.js'
+import { weeklySetsDone, plannedWeeklySets } from './muscles.ts'
 import { weightSlope } from './nutrition-adaptive.js'
 import { nutritionOf, loggedDays, dayBefore } from './nutrition.js'
 import { personOf } from './nutrition-targets.js'

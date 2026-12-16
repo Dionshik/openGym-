@@ -3,12 +3,12 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
-import { todayISO, fmtDate, fmtNum } from '../lib/format.js'
-import { lastBW } from '../lib/history.js'
+import { todayISO, fmtDate, fmtNum } from '../lib/format.ts'
+import { lastBW } from '../lib/history.ts'
 import { MEASURES, SITE_MUSCLES, siteOf, isGirth, goalOf, otherSide, sidePairs, deltaToDisplay, measureUnit, toDisplay, fromDisplay, cmToDisplay, cmFromDisplay, latestMeasures, measureSeries, usedMeasures, measureDelta } from '../lib/body.js'
 import { measureTrend, goalEta, growthContext, MIN_EFFECTIVE_SETS, TAPE_DETECTABLE_CM } from '../lib/body-trend.js'
 import { GENERAL, guideFor } from '../lib/measure-guide.js'
-import { MUSCLE_NAME } from '../lib/muscles.js'
+import { MUSCLE_NAME } from '../lib/muscles.ts'
 import { ACTIVITY_LEVELS, personOf, bmrOf, tdeeFormula } from '../lib/nutrition-targets.js'
 import { saveBodyProfile, saveMeasurement, deleteMeasurement, setMeasureGoal } from '../nutrition-actions.js'
 import BodyMap from '../components/BodyMap.jsx'
@@ -95,7 +95,7 @@ export default function Body() {
 
   return <div className="narrow">
     <div className="hdr">
-      <button className="iconbtn" onClick={() => nav(-1)} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
+      <button className="iconbtn" data-back="/settings/data" onClick={() => nav(-1)} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1 }}><h1 style={{ fontSize: 28 }}>{t('Body')}</h1></div>
     </div>
 
@@ -194,7 +194,7 @@ function Trend({ S, metric }) {
       <span className="dim small" style={{ marginLeft: 'auto' }}>{fmtDate(last.d, true)}</span>
     </div>
     {pts.length > 1 && <div className="chart" style={{ marginTop: 8 }}>
-      <LineChart points={pts} h={forecast ? 150 : 120} unit={unit} goal={goal ? toDisplay(metric, goal, S.unit) : null} forecast={forecast} second={twin.length > 1 ? twin : null} />
+      <LineChart ariaLabel={t(metric.label)} points={pts} h={forecast ? 150 : 120} unit={unit} goal={goal ? toDisplay(metric, goal, S.unit) : null} forecast={forecast} second={twin.length > 1 ? twin : null} />
     </div>}
     {pts.length > 1 && twin.length > 1 && <div className="dim small" style={{ marginTop: 4 }}>{t('Thin grey line: {0}.', measureName(other).toLowerCase())}</div>}
     <div className="row bd-acts">
@@ -329,7 +329,7 @@ function GuideSheet({ metric, close }) {
   return <>
     <h3>{SITE_NAME[site] ? SITE_NAME[site]() : measureName(metric)}</h3>
     <div className="muted small" style={{ marginBottom: 10 }}>{t('How to measure')}</div>
-    {muscles.length > 0 && <BodyMap className="bd-map" body={S.body} load={Object.fromEntries(muscles.map(m => [m, 1]))} />}
+    {muscles.length > 0 && <BodyMap aria-hidden="true" className="bd-map" body={S.body} load={Object.fromEntries(muscles.map(m => [m, 1]))} />}
     <ol className="steps-list">{guideFor(site).map((s, i) => <li key={i}>{s}</li>)}</ol>
     <h4 className="sec">{t('Every time')}</h4>
     <ol className="steps-list">{GENERAL().map((s, i) => <li key={i}>{s}</li>)}</ol>

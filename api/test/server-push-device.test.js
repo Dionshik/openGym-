@@ -51,8 +51,17 @@ async function restOn(h, deviceId) {
     body: JSON.stringify({ seconds: 1, deviceId })
   });
   assert.equal(r.status, 200);
-  await new Promise(res => setTimeout(res, 2500));   // fires at 1 s, then prunes what it tried
-  return JSON.parse(fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8')).subs.map(s => s.endpoint).sort();
+  const db = path.join(h.dataDir, 'db.json');
+  const deadline = Date.now() + 15000;
+  let endpoints;
+  do {
+    // The timer fires at 1 s and prunes the subscriptions it tried. Wait for the write,
+    // since the test server may take longer to get CPU time during a full parallel run.
+    endpoints = JSON.parse(fs.readFileSync(db, 'utf8')).subs.map(s => s.endpoint).sort();
+    if (endpoints.length < 2) return endpoints;
+    await new Promise(resolve => setTimeout(resolve, 50));
+  } while (Date.now() < deadline);
+  return endpoints;
 }
 
 test('a rest on a device without a subscription rings no other device', async t => {

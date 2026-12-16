@@ -6,7 +6,7 @@
  * store reschedules the phone's local notifications after every write (lib/mobile.js).
  */
 import { useStore, DEF } from './store/useStore.js'
-import { localTZ, uid } from './lib/format.js'
+import { localTZ, uid } from './lib/format.ts'
 import { saveReminder, removeReminder } from './lib/reminders.js'
 
 const stampZone = s => { s.reminder = { ...(s.reminder || DEF.reminder), tz: localTZ() } }

@@ -4,7 +4,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { api } from '../lib/api.js'
 import { t } from '../lib/i18n.js'
-import { MUSCLE_NAME } from '../lib/muscles.js'
+import { MUSCLE_NAME } from '../lib/muscles.ts'
 import { modPool, approveSuggestion, declineSuggestion, updateShared, retireShared, splitModPool, poolErrorText } from '../lib/pool.js'
 import { confirmSheet, poolExSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
@@ -71,10 +71,10 @@ export default function Moderation() {
 
   return <div className="narrow">
     <div className="hdr">
-      <button className="iconbtn" onClick={() => nav('/settings')} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
+      <button className="iconbtn" data-back="/settings" onClick={() => nav('/settings')} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1, marginLeft: 8 }}><h1 style={{ margin: 0 }}>{t('Moderation')}</h1>
         <div className="sub">{items ? t('{0} waiting · {1} shared', pending.length, shared.filter(r => r.status === 'approved').length) : t('Loading…')}</div></div>
-      <button className="iconbtn" onClick={() => { load(); loadInvites() }} aria-label={t('Refresh')}>↻</button>
+      <button className="iconbtn" onClick={() => { load(); loadInvites() }} aria-label={t('Refresh')}><Icon name="reset" /></button>
     </div>
     <div className="adm-intro">{t('Exercises people suggested for everyone on this server. What you approve appears in every profile’s library.')}</div>
 

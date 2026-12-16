@@ -16,7 +16,7 @@ vi.mock('react-router-dom', () => ({ useNavigate: () => nav, useLocation: () => 
 
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { todayISO } from '../lib/format.js'
+import { todayISO } from '../lib/format.ts'
 import { dayBefore } from '../lib/nutrition.js'
 import { CONSENT_VERSION } from '../lib/coach.js'
 import { logFood, logQuick, setTargets, saveBodyProfile, saveMeasurement, setMeasureGoal } from '../nutrition-actions.js'
@@ -336,4 +336,3 @@ describe('adding a progress photo', () => {
     expect([...el.querySelectorAll('button.btn')].map(b => b.textContent.trim())).toEqual(['Take a photo', 'Choose from library'])
   })
 })
-

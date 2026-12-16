@@ -23,7 +23,7 @@ vi.mock('./lib/api.js', async () => {
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { exerciseDetailSheet } from './sheets.jsx'
-import { registerCustom, registerPool, EXIDX } from './lib/exercises.js'
+import { registerCustom, registerPool, EXIDX } from './lib/exercises.ts'
 
 const mounted = []
 function renderTop() {

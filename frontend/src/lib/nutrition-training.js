@@ -10,7 +10,7 @@
  * how it is done; 4 is used (3 above resting), and the shift is capped, because the honest error
  * bar on that figure is wide.
  */
-import { effectiveRoutineIds } from './history.js'
+import { effectiveRoutineIds } from './history.ts'
 import { dayBefore } from './nutrition.js'
 
 export const NET_MET = 3            // kcal per kg per hour above resting

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { otherSide, sidePairs, TAPE_DETECTABLE_CM, SIDES_MAX_APART_DAYS, MEASURES, MEASURE_KEYS, SITE_MUSCLES, siteOf, isGirth, goalOf, mergeGoals, deltaToDisplay, measureUnit, toDisplay, fromDisplay, cmToDisplay, cmFromDisplay, latestMeasures, measureSeries, usedMeasures, measureDelta } from './body.js'
-import { MUSCLES } from './muscles.js'
+import { MUSCLES } from './muscles.ts'
 
 const S = (unit = 'kg') => ({
   unit,

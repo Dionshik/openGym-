@@ -3,7 +3,7 @@ import {
   usageOf, logCandidates, initialChoice, initialChoices, convertWeight, setsLine, logMode, entryFromLog, entriesFromDraft,
   unresolved, plainLog, usualTarget, MAX_LOG_TEXT
 } from './workout-draft.js'
-import { CATALOGUE, registerCustom } from './exercises.js'
+import { CATALOGUE, registerCustom } from './exercises.ts'
 import { MAX_LOG_TEXT as SRV_MAX_LOG_TEXT, validateLog, resolveLog } from '../../../api/coach/core/logtext.js'
 
 const idOf = name => CATALOGUE.find(e => e.n === name).id

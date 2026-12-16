@@ -2,7 +2,7 @@ import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
 import { DEMO } from '../lib/demo.js'
 import { MOBILE } from '../lib/mobile.js'
-import { coachAvailable, hasConsent, OPTIONAL_TEXT } from '../lib/coach.js'
+import { coachAvailable, hasConsent, EXTRA_TEXT } from '../lib/coach.js'
 import { Section, Row, Switch } from './ui.jsx'
 
 /* What of the body profile and the food diary the Coach may read.
@@ -31,7 +31,7 @@ export default function CoachSharing() {
   })
   return <Section title={t('Share with the Coach')}
     footer={t('Off by default. When on, the Coach sees a summary each time it reads your training — and uses it to judge recovery and progress, not to tell you what to eat.')}>
-    {Object.entries(OPTIONAL_TEXT).map(([key, [title, sub]]) => (
+    {Object.entries(EXTRA_TEXT).map(([key, [title, sub]]) => (
       <Row key={key} title={t(title)} subtitle={t(sub)}>
         <Switch checked={!!extra[key]} onChange={v => set(key, v)} />
       </Row>

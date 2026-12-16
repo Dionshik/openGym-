@@ -8,11 +8,11 @@ import { readFileSync } from 'node:fs'
 import { EXDB } from './exercises-data.js'
 import { EXTRA } from './exercises-extra.js'
 import { EXTRA_WGER } from './exercises-extra-wger.js'
-import { CATALOGUE, EXIDX, BODYPARTS, EXTRA_SHADOWED, allExercises, sameNameKey, searchExercises, isCardio } from './exercises.js'
+import { CATALOGUE, EXIDX, BODYPARTS, EXTRA_SHADOWED, allExercises, sameNameKey, searchExercises, isCardio } from './exercises.ts'
 import { ALL_EQUIPMENT } from './equipment.js'
-import { musclesOf } from './muscles.js'
+import { musclesOf, canonicalMuscle } from './muscles.ts'
 import { matchExercise } from './import-csv.js'
-import { _setLangState, exerciseNameFor, exerciseNameSearchText, instrFor, instrTranslated } from './i18n-core.js'
+import { _setLangState, exerciseNameFor, exerciseNameSearchText, instrFor, instrTranslated } from './i18n-core.ts'
 import { tokens } from '../../../api/coach/core/match.js'
 import { LIBRARY } from '../../../api/coach/core/library.js'
 import ruNames, { ALIASES } from '../exercise-names-extra/ru.js'
@@ -56,8 +56,8 @@ describe('extra catalogue rows', () => {
     for (const e of ALL) {
       expect(bp.has(e.bp), `${e.n}: bp ${e.bp}`).toBe(true)
       expect(eq.has(e.eq), `${e.n}: eq ${e.eq}`).toBe(true)
-      expect(tg.has(e.tg), `${e.n}: tg ${e.tg}`).toBe(true)
-      for (const m of e.sm) expect(sm.has(m), `${e.n}: sm ${m}`).toBe(true)
+      expect(tg.has(e.tg) || !!canonicalMuscle(e.tg), `${e.n}: tg ${e.tg}`).toBe(true)
+      for (const m of e.sm) expect(sm.has(m) || !!canonicalMuscle(m), `${e.n}: sm ${m}`).toBe(true)
       // …which is what makes these two true without touching either list
       expect(BODYPARTS).toContain(e.bp)
       expect(ALL_EQUIPMENT).toContain(e.eq)

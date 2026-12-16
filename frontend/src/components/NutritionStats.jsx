@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { t, getLang } from '../lib/i18n.js'
-import { todayISO } from '../lib/format.js'
+import { todayISO } from '../lib/format.ts'
 import { nutritionOf, loggedDays, dayBefore } from '../lib/nutrition.js'
 import { baseTargets } from '../lib/nutrition-targets.js'
 import LineChart from './LineChart.jsx'
@@ -33,6 +33,6 @@ export default function NutritionStats({ S }) {
     {week.length > 0 && <div className="muted small" style={{ marginTop: 2 }}>
       {t('Protein')} {avg('p')} {t('g')} · {t('Fat')} {avg('f')} {t('g')} · {t('Carbs')} {avg('c')} {t('g')}
     </div>}
-    <div className="chart" style={{ marginTop: 8 }}><LineChart points={points} h={130} unit={t('kcal')} goal={target.kcal || undefined} /></div>
+    <div className="chart" style={{ marginTop: 8 }}><LineChart ariaLabel={t('Calories')} points={points} h={130} unit={t('kcal')} goal={target.kcal || undefined} /></div>
   </div>
 }

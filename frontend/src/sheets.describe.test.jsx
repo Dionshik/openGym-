@@ -17,7 +17,7 @@ import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { exercisePicker } from './sheets.jsx'
 import { matchExercises } from './lib/coach-api.js'
-import { CATALOGUE } from './lib/exercises.js'
+import { CATALOGUE } from './lib/exercises.ts'
 
 const mounted = []
 function renderTop() {
@@ -107,7 +107,7 @@ describe('describe an exercise in your own words', () => {
 
     const row = rowByText(host, 'barbell bench press')
     expect(row).toBeTruthy()
-    act(() => row.click())
+    act(() => row.querySelector('.item-open').click())
     expect(onPick).toHaveBeenLastCalledWith(bench)
     act(() => row.querySelector('button.iconbtn').click())
     expect(onPick).toHaveBeenLastCalledWith(bench, true)
@@ -129,7 +129,7 @@ describe('describe an exercise in your own words', () => {
     expect(form.querySelector('input').value).toBe('Жим штанги лёжа')
     expect(form.querySelector('textarea').value).toBe('Лёжа на скамье.')
     const on = [...form.querySelectorAll('.chip.on')].map(c => c.textContent.trim())
-    expect(on).toEqual(expect.arrayContaining(['chest', 'barbell']))
+    expect(on).toEqual(expect.arrayContaining(['Chest', 'Barbell']))
     expect(useStore.getState().S.customEx).toEqual([])           // a draft is not an exercise yet
   })
 

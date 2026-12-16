@@ -264,7 +264,7 @@ describe('a push becomes a notification', () => {
   it('shows the title, body and tag, and carries an in-app address for the tap', async () => {
     const w = boot()
     await w.fire('push', push({ title: 'Log food', body: 'Log what you ate.', tag: 'reminder-a', url: '#/nutrition' }))
-    expect(w.shown).toEqual([{ title: 'Log food', options: { body: 'Log what you ate.', icon: 'icon-512.png', badge: 'icon-180.png', tag: 'reminder-a', renotify: true, data: { url: '#/nutrition' } } }])
+    expect(w.shown).toEqual([{ title: 'Log food', options: { body: 'Log what you ate.', icon: 'icon-512.png', badge: 'badge-96.png', tag: 'reminder-a', renotify: true, data: { url: '#/nutrition' } } }])
   })
   it('an address that is not in-app is not carried at all', async () => {
     for (const url of ['https://evil.example/', '//evil.example', 'javascript:alert(1)', '/nutrition', 7, null, '#/' + 'a'.repeat(200)]) {
@@ -276,7 +276,7 @@ describe('a push becomes a notification', () => {
   it('a push without an address, or without a readable body, still shows something', async () => {
     const w = boot()
     await w.fire('push', push({ title: 'Rest over', tag: 'rest-timer' }))
-    expect(w.shown[0]).toEqual({ title: 'Rest over', options: { body: '', icon: 'icon-512.png', badge: 'icon-180.png', tag: 'rest-timer', renotify: true } })
+    expect(w.shown[0]).toEqual({ title: 'Rest over', options: { body: '', icon: 'icon-512.png', badge: 'badge-96.png', tag: 'rest-timer', renotify: true } })
     await w.fire('push', { data: { json: () => { throw new Error('not json') }, text: () => 'plain words' } })
     expect(w.shown[1].title).toBe('openGym')
     expect(w.shown[1].options.body).toBe('plain words')

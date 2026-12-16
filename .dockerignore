@@ -18,7 +18,7 @@ frontend/android
 frontend/ios
 frontend/resources
 api/test
-mcp
+mcp/test
 website
 docs
 .github

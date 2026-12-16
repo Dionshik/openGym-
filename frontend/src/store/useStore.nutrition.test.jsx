@@ -13,7 +13,7 @@ vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast }) } }))
 import { api } from '../lib/api.js'
 import { DEF, useStore, hasData } from './useStore.js'
 import { nutritionOf, dayTotals, dayBefore, myFoods, ROLL_DAYS } from '../lib/nutrition.js'
-import { todayISO } from '../lib/format.js'
+import { todayISO } from '../lib/format.ts'
 import { logFood, logQuick, logMany, changeEntry, deleteEntry, saveMyFood, archiveMyFood, setTargets, saveBodyProfile, saveMeasurement, deleteMeasurement } from '../nutrition-actions.js'
 
 const clone = value => JSON.parse(JSON.stringify(value))
@@ -130,6 +130,23 @@ describe('Apple Health deliveries', () => {
     const ts = S()._ts
     await useStore.getState().pullHealth()
     expect(S()._ts).toBe(ts)
+  })
+
+  it('ignores a delivery from the previous account after switching profiles', async () => {
+    signedIn()
+    let deliver
+    api.mockImplementationOnce(() => new Promise(resolve => { deliver = resolve }))
+    const stale = useStore.getState().pullHealth()
+
+    useStore.setState({ user: { id: 'u2' } })
+    api.mockResolvedValueOnce(delivery(2, {}))
+    await useStore.getState().pullHealth()
+    deliver(delivery(1, { [today]: { weight: { v: 80.5, at: 100 } } }))
+    await stale
+
+    expect(S().bodyweight).toEqual([])
+    expect(useStore.getState().health.rev).toBe(2)
+    expect(localStorage.getItem('gym_health_rev')).toBe('2')
   })
 
   it('nobody is asked on an instance without the feature, or for a guest', async () => {

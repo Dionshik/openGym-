@@ -27,7 +27,7 @@
 # The cache mounts need BuildKit, which is the default builder of Docker 23+ and of
 # `docker compose` v2. On something older: DOCKER_BUILDKIT=1 docker build …
 
-FROM node:22-alpine AS os
+FROM node:26-alpine AS os
 
 WORKDIR /app
 
@@ -79,8 +79,13 @@ LABEL maintainer="Duarte Santos https://gitlab.com/DuarteSantos8" \
 # and no unit test runs inside the image. test/dockerfile.test.js and test/dockerfile-copy.test.js
 # hold this list to the imports.
 FROM scratch AS app
-COPY server.js push-messages.js nudge.js nudge-copy.js verify-error.js password.js rate-limit.js passkeys-store.js device-link.js media.js queue.js sync-stamps.js durable.js pool.js settings.js food.js healthkit.js healthkit-parse.js reminders.js photos.js /app/
+COPY server.js push-messages.js nudge.js nudge-copy.js wrapped.js wrapped-copy.js checkin-reminder.js checkin-copy.js verify-error.js password.js rate-limit.js passkeys-store.js device-link.js watch-relay.js media.js queue.js sync-stamps.js durable.js admin-socket.js recover.js net-guard.js permissions.js consent.js share-log.js tokens.js oauth.js budgets.js role-claims.js origin.js shutdown.js pool.js settings.js food.js healthkit.js healthkit-parse.js reminders.js photos.js /app/
 COPY coach /app/coach
+COPY library /app/library
+COPY oidc /app/oidc
+COPY integrations /app/integrations
+COPY trainers /app/trainers
+COPY sources /app/sources
 
 # ---------------------------------------------------------------------------------------------
 # The opt-in target: @anthropic-ai/claude-agent-sdk together with the one platform runtime this

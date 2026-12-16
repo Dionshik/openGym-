@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { candidatesFor, draftFor, plainMatch, hasLookupConsent, MAX_CANDIDATES, MAX_TEXT } from './exercise-match.js'
-import { EXIDX, BODYPARTS, registerCustom, CATALOGUE } from './exercises.js'
+import { EXIDX, BODYPARTS, registerCustom, CATALOGUE } from './exercises.ts'
 import { ALL_EQUIPMENT } from './equipment.js'
-import { MUSCLES } from './muscles.js'
+import { MUSCLES } from './muscles.ts'
 import {
   MUSCLES as SRV_MUSCLES, BODY_PARTS as SRV_BODY_PARTS, EQUIPMENT as SRV_EQUIPMENT, MAX_TEXT as SRV_MAX_TEXT,
   validateMatch, resolveMatch
@@ -85,7 +85,7 @@ describe('draftFor', () => {
     })
     expect(d).toEqual({
       n: 'Жим в кроссовере', bp: 'chest', eq: 'cable', desc: 'Сведение рук.',
-      primaries: ['chest'], secondaries: ['deltoids', 'triceps']      // in the map's order, no repeat of a primary
+      primaries: ['chest'], secondaries: ['front-delts', 'side-delts', 'rear-delts', 'triceps']      // in the map's order, no repeat of a primary
     })
   })
 

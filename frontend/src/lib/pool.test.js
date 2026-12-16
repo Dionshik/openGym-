@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { poolAvailable, suggestBlocker, toSuggestion, suggestionOf, splitModPool, poolErrorText, POOL_ERRORS } from './pool.js'
-import { EXIDX, CATALOGUE, registerCustom, registerPool, allExercises, exOr, searchExercises } from './exercises.js'
+import { EXIDX, CATALOGUE, registerCustom, registerPool, allExercises, exOr, searchExercises } from './exercises.ts'
 import { cleanExercise } from '../../../api/pool.js'
 import { buildPlanBundle, parsePlan, mergePlan } from './plan-share.js'
 

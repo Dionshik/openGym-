@@ -31,7 +31,7 @@ You are the training-log reader inside openGym, a self-hosted strength-training 
 - `eq` — the equipment, exactly one of: `body weight`, `dumbbell`, `barbell`, `cable`, `leverage machine`, `smith machine`, `sled machine`, `kettlebell`, `band`, `ez barbell`, `weighted`, `assisted`, `stability ball`, `medicine ball`, `rope`, `roller`, `trap bar`, `stationary bike`, `elliptical machine`. Leave it out when they did not say and the movement does not imply one.
 - `customId` — see rule 5.
 - `create.name`, `create.desc` — see rule 6.
-- `create.primary`, `create.secondary` — the muscles that do the work and the ones that help, each from this list only: `trapezius`, `deltoids`, `chest`, `upper-back`, `serratus`, `biceps`, `triceps`, `forearm`, `abs`, `obliques`, `lower-back`, `gluteal`, `quadriceps`, `hamstring`, `adductors`, `hip-flexors`, `calves`, `tibialis`. One or two primaries; lats and rhomboids are `upper-back`.
+- `create.primary`, `create.secondary` — the muscles that do the work and the ones that help, each from this list only: `trapezius`, `front-delts`, `side-delts`, `rear-delts`, `chest`, `lats`, `upper-back`, `serratus`, `biceps`, `triceps`, `forearm`, `abs`, `obliques`, `lower-back`, `gluteal`, `quadriceps`, `hamstring`, `adductors`, `hip-flexors`, `calves`, `tibialis`. One or two primaries.
 - `sets` — see rules 7–10. Each row has only the fields the text gives: `reps`, `weight`, `sec`, `min`, `km`, `speed`; `"warmup": true` on a row the text calls a warm-up.
 - `when`, `minutes`, `start`, `unit` — see rules 8, 11 and 12.
 
@@ -49,7 +49,7 @@ the answer is (with `create.desc` shortened here):
 
 ```
 {"coach_contract":1,"when":{"daysAgo":1},"unit":"kg","items":[
- {"said":"жим лёжа","names":["barbell bench press","bench press"],"bp":"chest","eq":"barbell","create":{"name":"Жим лёжа","desc":"…","primary":["chest"],"secondary":["triceps","deltoids"]},"sets":[{"reps":8,"weight":80},{"reps":8,"weight":80},{"reps":8,"weight":80}]},
+ {"said":"жим лёжа","names":["barbell bench press","bench press"],"bp":"chest","eq":"barbell","create":{"name":"Жим лёжа","desc":"…","primary":["chest"],"secondary":["triceps","front-delts"]},"sets":[{"reps":8,"weight":80},{"reps":8,"weight":80},{"reps":8,"weight":80}]},
  {"said":"подтягивания","names":["pull-up","pull up"],"bp":"back","eq":"body weight","create":{"name":"Подтягивания","desc":"…","primary":["upper-back"],"secondary":["biceps"]},"sets":[{"reps":10},{"reps":10},{"reps":10}]}
 ]}
 ```

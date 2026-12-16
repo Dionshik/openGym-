@@ -25,9 +25,9 @@ afterAll(() => { vi.useRealTimers() })
 beforeEach(() => { seed() })
 
 describe('the two tools are registered beside the others', () => {
-  test('eleven tools, each with a name, a description and a handler', () => {
+  test('fifteen tools, each with a name, a description and a handler', () => {
     expect(TOOLS.map(t => t.name)).toEqual(expect.arrayContaining(['get_nutrition', 'get_body', 'get_bodyweight', 'list_workouts']))
-    expect(TOOLS).toHaveLength(11)
+    expect(TOOLS).toHaveLength(15)
     for (const t of TOOLS) { expect(t.description.length).toBeGreaterThan(40); expect(typeof t.handler).toBe('function') }
   })
 })

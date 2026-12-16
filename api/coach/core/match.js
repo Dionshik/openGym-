@@ -34,7 +34,7 @@ export const EQUIPMENT = [...new Set(LIBRARY.map(e => e.eq).filter(Boolean))].so
 // Mirror of MUSCLES in frontend/src/lib/muscles.js — the eighteen the body map can shade.
 // exercise-match.test.js on the frontend pins the two lists against each other.
 export const MUSCLES = [
-  'trapezius', 'deltoids', 'chest', 'upper-back', 'serratus',
+  'trapezius', 'front-delts', 'side-delts', 'rear-delts', 'chest', 'lats', 'upper-back', 'serratus',
   'biceps', 'triceps', 'forearm',
   'abs', 'obliques', 'lower-back',
   'gluteal', 'quadriceps', 'hamstring', 'adductors', 'hip-flexors',
@@ -67,7 +67,9 @@ export const cleanText = text => String(text == null ? '' : text)
 
 const isStr = v => typeof v === 'string' && v.trim().length > 0;
 const clamp = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
-const muscles = list => [...new Set((Array.isArray(list) ? list : []).filter(m => MUSCLES.includes(m)))];
+const muscles = list => [...new Set((Array.isArray(list) ? list : [])
+  .flatMap(m => m === 'deltoids' ? ['front-delts', 'side-delts', 'rear-delts'] : [m])
+  .filter(m => MUSCLES.includes(m)))];
 
 /**
  * What the model said, reduced to what the app is prepared to act on.

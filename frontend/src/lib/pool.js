@@ -5,7 +5,7 @@
 // the pool itself (store/useStore.js `pool`); this module is the calls, and the few decisions
 // about a single exercise that are worth testing without a screen.
 import { api } from './api.js'
-import { BODYPARTS } from './exercises.js'
+import { BODYPARTS } from './exercises.ts'
 import { ALL_EQUIPMENT } from './equipment.js'
 import { DEMO } from './demo.js'
 

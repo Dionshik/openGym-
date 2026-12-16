@@ -16,7 +16,7 @@
  * `S.body` is not read here or anywhere in the payload: that field picks the figure the muscle
  * map is drawn on, and says nothing about anyone.
  */
-import { OPTIONAL_CATEGORIES } from './categories.js';
+import { EXTRA_CATEGORIES } from './categories.js';
 
 const DAY = 86400000;
 const r1 = n => Math.round(n * 10) / 10;
@@ -33,7 +33,7 @@ const WHOLE_DAY_KCAL = 800;  // a day with less than this in the diary was not l
 export function grantedExtras(S) {
   const c = S && S.coach && S.coach.consent;
   if (!c || !c.agreedAt || !c.extra || typeof c.extra !== 'object') return [];
-  return OPTIONAL_CATEGORIES.filter(k => !!c.extra[k]);
+  return EXTRA_CATEGORIES.filter(k => !!c.extra[k]);
 }
 
 /** @returns the `bodyProfile` section, or null when there is nothing in it worth sending. */

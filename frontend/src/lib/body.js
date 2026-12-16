@@ -49,7 +49,7 @@ export const isGirth = key => !!BY_KEY[key] && !BY_KEY[key].kind
  *  where a change says nothing about a trained muscle. */
 export const SITE_MUSCLES = {
   upperArm: ['biceps', 'triceps'], upperArmFlexed: ['biceps', 'triceps'], forearm: ['forearm'],
-  chest: ['chest', 'upper-back'], shoulders: ['deltoids'], neck: ['trapezius'],
+  chest: ['chest', 'upper-back'], shoulders: ['front-delts', 'side-delts', 'rear-delts'], neck: ['trapezius'],
   hips: ['gluteal'], thigh: ['quadriceps', 'hamstring', 'adductors'], calf: ['calves'],
   waist: [], abdomen: [], wrist: [], ankle: []
 }

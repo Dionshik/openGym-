@@ -7,23 +7,23 @@
  * load both runtimes, and compares behaviour.
  */
 import { describe, it, expect } from 'vitest'
-import { OPTIONAL_CATEGORIES, DATA_CATEGORIES } from '../../../api/coach/core/categories.js'
+import { EXTRA_CATEGORIES, DATA_CATEGORIES } from '../../../api/coach/core/categories.js'
 import { nutritionSection, bodySection } from '../../../api/coach/core/extras.js'
 import { cleanPer100, validateMeal, MEAL_SLOTS, FOOD_KINDS } from '../../../api/coach/core/food.js'
 import { PROMPTS } from '../../../api/coach/core/prompts.js'
-import { OPTIONAL_TEXT, CATEGORY_TEXT, sharedExtras } from './coach.js'
+import { EXTRA_TEXT, CATEGORY_TEXT, sharedExtras } from './coach.js'
 import { MEALS, emptyNutrition, addEntry, entryFrom, loggedDays, dayBefore, sanitizeFood } from './nutrition.js'
 import { snapshotTargets, personOf } from './nutrition-targets.js'
 import { MEASURE_KEYS } from './body.js'
 import { demoFood } from './coach-demo.js'
 import { FOOD_ERRORS } from './food-ai.js'
-import { todayISO } from './format.js'
+import { todayISO } from './format.ts'
 
 describe('the optional Coach categories', () => {
   it('the Body screen has a switch, in words, for exactly the categories the server knows', () => {
-    expect(Object.keys(OPTIONAL_TEXT)).toEqual([...OPTIONAL_CATEGORIES])
+    expect(Object.keys(EXTRA_TEXT)).toEqual([...EXTRA_CATEGORIES])
     expect(Object.keys(CATEGORY_TEXT)).toEqual([...DATA_CATEGORIES])
-    for (const [title, sub] of Object.values(OPTIONAL_TEXT)) { expect(title).toBeTruthy(); expect(sub).toBeTruthy() }
+    for (const [title, sub] of Object.values(EXTRA_TEXT)) { expect(title).toBeTruthy(); expect(sub).toBeTruthy() }
   })
   it('the app and the server agree on which ones a profile switched on', () => {
     const S = { coach: { consent: { agreedAt: 'x', version: 1, extra: { nutrition: 'x' } } } }

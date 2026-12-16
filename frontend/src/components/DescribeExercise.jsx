@@ -5,7 +5,7 @@ import { DEMO } from '../lib/demo.js'
 import { matchExercises, lookupErrorText, disclosure } from '../lib/coach-api.js'
 import { emptyCoach } from '../lib/coach.js'
 import { candidatesFor, draftFor, hasLookupConsent, MAX_TEXT, LOOKUP_CONSENT_VERSION } from '../lib/exercise-match.js'
-import { MUSCLE_NAME } from '../lib/muscles.js'
+import { MUSCLE_NAME } from '../lib/muscles.ts'
 import { useSheetKeyboard, tappable } from '../lib/use-sheet-keyboard.js'
 import { Thumb } from './Media.jsx'
 import Icon from './Icon.jsx'
@@ -94,8 +94,8 @@ export default function DescribeExercise({ onPick, onCreate, onBack, initial = '
       return <div key={i}>
         <h4 className="sec">{item.said ? `“${item.said}”` : draft.n}</h4>
         <div className="list">
-          {rows.map(e => <div key={e.id} className="item" {...tappable(() => onPick(e))}>
-            <Thumb ex={e} /><div className="grow"><div className="tt capitalize">{exerciseNameFor(e)}</div><div className="ss capitalize">{t(MUSCLE_NAME[e.tg] || e.tg || e.bp)} · {t(e.eq)}</div></div>
+          {rows.map(e => <div key={e.id} className="item">
+            <Thumb ex={e} /><button type="button" className="grow item-open tap-main" onClick={() => onPick(e)}><div className="tt capitalize">{exerciseNameFor(e)}</div><div className="ss capitalize">{t(MUSCLE_NAME[e.tg] || e.tg || e.bp)} · {t(e.eq)}</div></button>
             {added.has(e.id) && <span className="tag acc"><Icon name="check" /></span>}
             <button className="iconbtn chev" aria-label={t('Add “{0}”', exerciseNameFor(e))} style={{ padding: 8, margin: -8 }}
               onClick={ev => { ev.stopPropagation(); quickAdd(e) }}><Icon name="plus" /></button>

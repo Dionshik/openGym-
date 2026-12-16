@@ -80,16 +80,16 @@ const exercise = (over = {}) => ({
 test('a moderator is made by an admin, and the grant is what /api/me reports', async t => {
   const h = await startServer(t);
   assert.deepEqual((await h.get(MOD, '/api/me')).body.user, { id: MOD, name: 'Modest', admin: false });
-  assert.deepEqual((await h.get(ADMIN, '/api/me')).body.user, { id: ADMIN, name: 'Adminna', admin: true, mod: true });
+  assert.deepEqual((await h.get(ADMIN, '/api/me')).body.user, { id: ADMIN, name: 'Adminna', admin: true, mod: true, owner: true });
 
   // Only an admin grants it — not a member, and not the future moderator themselves.
-  assert.equal((await h.post(ANN, '/api/admin/user/role', { id: ANN, role: 'moderator' })).status, 403);
-  assert.equal((await h.post(MOD, '/api/admin/user/role', { id: MOD, role: 'moderator' })).status, 403);
-  assert.equal((await h.post(null, '/api/admin/user/role', { id: MOD, role: 'moderator' })).status, 401);
-  assert.equal((await h.post(ADMIN, '/api/admin/user/role', { id: 'nobody', role: 'moderator' })).status, 404);
-  assert.equal((await h.post(ADMIN, '/api/admin/user/role', { id: ADMIN, role: 'moderator' })).status, 400);
+  assert.equal((await h.post(ANN, '/api/admin/user/moderator', { id: ANN, role: 'moderator' })).status, 403);
+  assert.equal((await h.post(MOD, '/api/admin/user/moderator', { id: MOD, role: 'moderator' })).status, 403);
+  assert.equal((await h.post(null, '/api/admin/user/moderator', { id: MOD, role: 'moderator' })).status, 401);
+  assert.equal((await h.post(ADMIN, '/api/admin/user/moderator', { id: 'nobody', role: 'moderator' })).status, 404);
+  assert.equal((await h.post(ADMIN, '/api/admin/user/moderator', { id: ADMIN, role: 'moderator' })).status, 400);
 
-  let r = await h.post(ADMIN, '/api/admin/user/role', { id: MOD, role: 'moderator' });
+  let r = await h.post(ADMIN, '/api/admin/user/moderator', { id: MOD, role: 'moderator' });
   assert.deepEqual([r.status, r.body.moderator], [200, true]);
   assert.equal(h.db().users.find(u => u.id === MOD).role, 'moderator');
   assert.equal((await h.get(MOD, '/api/me')).body.user.mod, true);
@@ -99,7 +99,7 @@ test('a moderator is made by an admin, and the grant is what /api/me reports', a
   assert.ok(h.audit().some(e => e.ev === 'admin.user.role' && e.tgt === MOD && e.msg === 'moderator'));
 
   // …and taken back the same way, effective on the next request.
-  r = await h.post(ADMIN, '/api/admin/user/role', { id: MOD, role: null });
+  r = await h.post(ADMIN, '/api/admin/user/moderator', { id: MOD, role: null });
   assert.equal(r.body.moderator, false);
   assert.equal('role' in h.db().users.find(u => u.id === MOD), false);
   assert.equal((await h.get(MOD, '/api/mod/pool')).status, 403);
@@ -107,7 +107,7 @@ test('a moderator is made by an admin, and the grant is what /api/me reports', a
 
 test('a moderator reaches the pool and their own invites — and nothing else on the dashboard', async t => {
   const h = await startServer(t);
-  await h.post(ADMIN, '/api/admin/user/role', { id: MOD, role: 'moderator' });
+  await h.post(ADMIN, '/api/admin/user/moderator', { id: MOD, role: 'moderator' });
 
   for (const url of ['/api/admin/users', `/api/admin/user?id=${ANN}`, '/api/admin/audit', '/api/admin/coach']) {
     assert.equal((await h.get(MOD, url)).status, 403, url);
@@ -136,7 +136,7 @@ test('a moderator reaches the pool and their own invites — and nothing else on
 
 test('suggest → approve: the exercise reaches everyone, the suggester\'s name reaches nobody', async t => {
   const h = await startServer(t);
-  await h.post(ADMIN, '/api/admin/user/role', { id: MOD, role: 'moderator' });
+  await h.post(ADMIN, '/api/admin/user/moderator', { id: MOD, role: 'moderator' });
 
   // Nothing shared yet: the data calls answer exactly as they did before the pool existed.
   assert.deepEqual((await h.get(ANN, '/api/data/rev')).body, { rev: 0 });
@@ -197,7 +197,7 @@ test('suggest → approve: the exercise reaches everyone, the suggester\'s name 
 
 test('decline, resubmit, withdraw', async t => {
   const h = await startServer(t);
-  await h.post(ADMIN, '/api/admin/user/role', { id: MOD, role: 'moderator' });
+  await h.post(ADMIN, '/api/admin/user/moderator', { id: MOD, role: 'moderator' });
   await h.post(ANN, '/api/pool/submit', { exercise: exercise() });
 
   let r = await h.post(MOD, '/api/mod/pool/review', { id: 'cmine1', action: 'reject', note: 'Same as the built-in sissy squat.' });

@@ -8,8 +8,7 @@ import { PROMPTS } from './prompts.js';
 const STANDALONE = ['match', 'meal', 'label', 'suggest', 'logtext'];
 
 export const taskOf = (kind, payload) =>
-  kind === 'review' ? 'review' : kind === 'debrief' ? 'debrief' : STANDALONE.includes(kind) ? kind
-    : payload && payload.refine ? 'refine' : 'create';
+  kind === 'review' ? 'review' : kind === 'debrief' ? 'debrief' : ['ask', 'adapt', ...STANDALONE].includes(kind) ? kind : payload && payload.refine ? 'refine' : 'create';
 
 /**
  * The prompt in two parts: `system` is the rules — byte-identical for every job of the same

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
-import { todayISO, fmtDate } from '../lib/format.js'
+import { todayISO, fmtDate } from '../lib/format.ts'
 import { MEALS, nutritionOf, dayTotals, byMeal, dayBefore } from '../lib/nutrition.js'
 import { targetsFor } from '../lib/nutrition-targets.js'
 import { deleteEntry, logMany } from '../nutrition-actions.js'
@@ -54,7 +54,7 @@ export default function Nutrition() {
 
   return <div className="narrow">
     <div className="hdr">
-      <button className="iconbtn" onClick={() => nav('/home')} aria-label={t('Home')}><Icon name="chevronLeft" /></button>
+      <button className="iconbtn" data-back="/home" onClick={() => nav('/home')} aria-label={t('Home')}><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1 }}><h1 style={{ fontSize: 28 }}>{t('Nutrition')}</h1></div>
       <button className="iconbtn" onClick={targetsSheet} aria-label={t('Daily target')}><Icon name="target" /></button>
     </div>

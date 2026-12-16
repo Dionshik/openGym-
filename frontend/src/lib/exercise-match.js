@@ -5,10 +5,10 @@
 // the draft of a new exercise in case none of them is it. This module turns that answer into
 // what the picker shows. Pure, so the two decisions it makes are testable without a sheet:
 // which rows are offered, and what a draft may prefill.
-import { EXIDX, BODYPARTS, allExercises, searchExercises } from './exercises.js'
+import { EXIDX, BODYPARTS, allExercises, searchExercises } from './exercises.ts'
 import { ALL_EQUIPMENT } from './equipment.js'
-import { MUSCLES, inMuscleOrder } from './muscles.js'
-import { exerciseNameFor } from './i18n-core.js'
+import { MUSCLES, inMuscleOrder } from './muscles.ts'
+import { exerciseNameFor } from './i18n-core.ts'
 
 export const MAX_TEXT = 600          // api/coach/core/match.js MAX_TEXT — the server cuts there too
 export const MAX_CANDIDATES = 6
@@ -54,10 +54,13 @@ export function candidatesFor(item, S) {
  * list the form itself offers — a body part with no chip or a muscle the map cannot draw would
  * otherwise be saved without ever having been shown.
  */
+const muscleSlugs = rows => (Array.isArray(rows) ? rows : []).flatMap(m =>
+  m === 'deltoids' ? ['front-delts', 'side-delts', 'rear-delts'] : [m]).filter(m => MUSCLES.includes(m))
+
 export function draftFor(item) {
   const c = (item && item.create) || {}
-  const primaries = inMuscleOrder((Array.isArray(c.primary) ? c.primary : []).filter(m => MUSCLES.includes(m)))
-  const secondaries = inMuscleOrder((Array.isArray(c.secondary) ? c.secondary : []).filter(m => MUSCLES.includes(m) && !primaries.includes(m)))
+  const primaries = inMuscleOrder(muscleSlugs(c.primary))
+  const secondaries = inMuscleOrder(muscleSlugs(c.secondary).filter(m => !primaries.includes(m)))
   const name = String(c.name || '').replace(/\s+/g, ' ').trim().slice(0, 60)
   return {
     n: name ? name[0].toUpperCase() + name.slice(1) : '',

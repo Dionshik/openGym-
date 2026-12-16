@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { remindersOf, activeReminders, canAddReminder, saveReminder, removeReminder, mergeReminders, loggedOn, ringsOn, daysSummary, cleanText, cleanDays, MAX_REMINDERS, MAX_TEXT } from './reminders.js'
-import { mergeStates } from './sync-merge.js'
+import { mergeStates } from './sync-merge.ts'
 
 const NOW = 1_800_000_000_000
 const DAY = 86400000

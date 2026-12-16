@@ -15,7 +15,7 @@ vi.mock('../lib/coach-api.js', () => ({ disclosure: vi.fn(async () => ({ provide
 
 import { readWorkoutText } from '../lib/workout-text-api.js'
 import { DEF, useStore } from '../store/useStore.js'
-import { CATALOGUE } from '../lib/exercises.js'
+import { CATALOGUE } from '../lib/exercises.ts'
 import WorkoutFromText from './WorkoutFromText.jsx'
 
 const BENCH = CATALOGUE.find(e => e.n === 'barbell bench press').id

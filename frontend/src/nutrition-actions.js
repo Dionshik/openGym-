@@ -5,7 +5,7 @@
  * that readers without the formulas (the server, the Coach, the MCP bridge) take as given.
  */
 import { useStore } from './store/useStore.js'
-import { todayISO, uid } from './lib/format.js'
+import { todayISO, uid } from './lib/format.ts'
 import { ensureNutrition, addEntry, editEntry, removeEntry, rollUp, saveFood, archiveFood, entryFrom, quickEntry } from './lib/nutrition.js'
 import { snapshotTargets, settingsOf } from './lib/nutrition-targets.js'
 

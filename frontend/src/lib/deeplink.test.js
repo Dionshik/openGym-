@@ -38,4 +38,3 @@ describe('the copy of a tap the service worker keeps', () => {
     expect(isRepeat({ replay: true }, undefined)).toBe(false)
   })
 })
-
