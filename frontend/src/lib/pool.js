@@ -25,7 +25,7 @@ export function suggestBlocker(ex) {
 
 // What is sent: the fields the pool keeps, by name. The server allowlists again; this is so the
 // request does not carry what it would only throw away.
-const FIELDS = ['id', 'n', 'bp', 'eq', 'tg', 'primaries', 'secondaries', 'muscleGroups', 'sm', 'desc']
+const FIELDS = ['id', 'n', 'bp', 'eq', 'tg', 'primaries', 'secondaries', 'muscleGroups', 'sm', 'desc', 'parentId', 'variant', 'assisted', 'loadMode', 'dbLoad', 'mediaFrom']
 export const toSuggestion = ex => Object.fromEntries(FIELDS.filter(k => ex[k] != null).map(k => [k, ex[k]]))
 
 /** How a suggestion of this profile's stands: { id, status, note? } or null if it never made one. */
@@ -45,6 +45,7 @@ export const retireShared = (id, retired = true) => post('/api/mod/pool/retire',
 // The server's refusals, by the `code` it sends, in the app's voice. Source strings — pass
 // through t(). An unknown code falls back to the generic line rather than to server English.
 export const POOL_ERRORS = {
+  parent: 'Share the original exercise first.',
   name: 'An exercise with this name is already in the library.',
   eq: 'Pick the equipment for this exercise first — edit it, then suggest it.',
   bp: 'Pick a body part for this exercise first — edit it, then suggest it.',

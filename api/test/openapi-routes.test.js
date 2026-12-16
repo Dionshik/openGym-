@@ -47,7 +47,7 @@ test('every route the server registers is in openapi.yaml, and nothing else is',
     ...routeKeys(read(path.join(API, 'trainers', 'routes.js'))),
     ...routeKeys(read(path.join(API, 'trainers', 'dashboard-routes.js'))),
     // The fork's route modules register their keys the same way server.js does.
-    ...['pool.js', 'food.js', 'healthkit.js', 'photos.js'].flatMap(f => routeKeys(read(path.join(API, f))))
+    ...['pool.js', 'illustrations.js', 'food.js', 'healthkit.js', 'photos.js'].flatMap(f => routeKeys(read(path.join(API, f))))
   ]);
   const ops = new Set(specOperations(spec));
   assert.ok(routes.size > 40, `only found ${routes.size} routes — the route table moved`);

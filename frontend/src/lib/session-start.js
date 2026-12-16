@@ -1,3 +1,4 @@
+import { loadFields, applySideGoals, nextSides, templateRows } from './training-targets.js'
 // How a session's exercise entries are built from a routine. Shared by the live start and by
 // "log a past workout", which is the same screen pointed at another day — both must walk up
 // to identical entries, or the two paths drift apart the first time a prescription rule changes.
@@ -9,7 +10,7 @@ import { nextPrescription, applyPrescription, defaultIncrement, weightIncrement,
 import { dropGrid } from './plates.ts'
 import { backoffStepOf, applyBackoff, backoffPctOf, backoffRepsOf, applyBackoffReps } from './backoff.js'
 import { dbLoadFor, dbLoadOf, historyAs, ownedFloor, ownedWeightsFor, rowsOnOwned, withMeaning } from './dumbbells.ts'
-import { isAssisted } from './exercises.ts'
+import { isAssisted, EXIDX } from './exercises.ts'
 import { sessionHistory } from './backfill.js'
 import { programmeSlot, pctWeight, programmeStatus } from './programmes.js'
 import { isDeloadDay, deloadSets } from './deload-cycle.js'
@@ -102,7 +103,35 @@ export function buildPlannedEntry(stored, cfg, routine, opts) {
   return inExUnit(stored, cfg, (st, c) => planEntry(st, c, routine, opts))
 }
 
+export function trainingConfig(st, cfg) {
+  const ex = EXIDX[cfg.id]
+  const pref = st?.loadPrefs?.[cfg.id]
+  const defaults = pref || ex
+  const mode = cfg.loadMode || (cfg.side ? 'alternating' : defaults?.loadMode)
+  const out = { ...cfg }
+  if (typeof cfg.assisted !== 'boolean' && (pref || ex?.assisted != null || isAssisted(cfg))) {
+    out.assisted = pref?.assisted ?? isAssisted(cfg)
+  }
+  if (mode && (cfg.mode || 'reps') === 'reps' && (cfg.loadMode || defaults?.loadMode)) {
+    Object.assign(out, loadFields({ ...cfg, loadMode: mode, dbLoad: cfg.dbLoad || defaults?.dbLoad }))
+    if (mode !== 'alternating') { delete out.side; delete out.sideTargets }
+    if (mode === 'alternating' && !cfg.side && !cfg.sideTargets) out.reps = 2 * (Number(cfg.reps) || 10)
+    if (mode === 'alternating' && !out.sideTargets && out.weight > 0) {
+      const row = { w: out.weight, r: Math.max(1, Math.ceil((out.reps || 10) / 2)) }
+      out.sideTargets = { L: row, R: { ...row } }
+    }
+  }
+  if ((cfg.assisted === true || pref?.assisted === true || mode === 'paired') && isBw(cfg)) out.bodyweight = false
+  return out
+}
+
 function planEntry(stored, cfg, routine, { noProg = false } = {}) {
+  cfg = trainingConfig(stored, cfg)
+  if (cfg.prog === 'off' && cfg.plannedSets?.length) {
+    const { plannedSets, ...target } = cfg
+    const sets = templateRows(plannedSets)
+    if (sets.length) return { target, plan: { policy: 'off', kind: 'off' }, sets, planned: plannedOf(cfg) }
+  }
   // What a dumbbell weight means for this exercise today (lib/dumbbells.js): the history it
   // progresses from is read in that meaning, so a switch from "40 total" to per bell opens at
   // 20, not at 40 a hand. Only a switch between the two explicit meanings converts anything.
@@ -223,7 +252,14 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
     && stepped.some(s => !isWarmupRow(s) && s.r !== cfg.reps)
   // `planned` is what the routine asked for, kept apart from the target the prescription moved,
   // so the next session can tell an edited plan from a progressed one (nextPrescription).
-  return { target, plan, sets, planned: plannedOf(cfg), ...(carried ? { carried: true } : {}), ...(slot?.deload || cycle ? { deload: true } : {}) }
+  delete target.plannedSets
+  const goals = cfg.sideTargets ? nextSides(cfg, lastEntryFor(st, cfg.id, routine?.id, isAssisted(cfg)), plan) : null
+  if (goals) {
+    target.sideTargets = goals
+    target.reps = goals.L.r + goals.R.r
+    target.weight = Math.max(goals.L.w, goals.R.w)
+  }
+  return { target, plan, sets: applySideGoals(sets, goals), planned: plannedOf(cfg), ...(carried ? { carried: true } : {}), ...(slot?.deload || cycle ? { deload: true } : {}) }
 }
 
 // A training-max rule's AMRAP rows (5/3/1's last set of weeks 1 to 3): taken to failure, at least
@@ -341,7 +377,7 @@ export function buildSessionEntry(st, id, cfg, routine, slot) {
 }
 
 function freestyleEntry(st, id, cfg) {
-  const full = { ...cfg, id }
+  const full = trainingConfig(st, { ...cfg, id })
   const past = sessionHistory(st)
   // Freestyle stamps the meaning of a dumbbell weight and reads last time in it, the way
   // buildPlannedEntry does for a planned exercise (lib/dumbbells.js).
@@ -350,7 +386,8 @@ function freestyleEntry(st, id, cfg) {
   const owned = modeOf(full) === 'reps' ? ownedWeightsFor(st, full) : null
   const rows = applyIntensifierPlan(rowsOnOwned(buildSets(historyAs(past, id, dbLoadFor(st, full)), block ? { ...full, warmupSets: 0 } : full, { step, preferLast: true }), owned), full, dropGrid(st, full))
   const sets = block ? withWarmupBlock(st, full, rows, { grid: dropGrid(st, full), floor: barFloor(st, id), unit: st.unit }) : rows
-  return { target: withMeaning(st, cfg, id), plan: null, sets }
+  const { id: _id, ...fields } = full
+  return { target: withMeaning(st, cfg.id ? full : fields, id), plan: null, sets: applySideGoals(sets, full.sideTargets) }
 }
 
 // Returns a bare array of session entries. "Excluded from progression" is per-entry now

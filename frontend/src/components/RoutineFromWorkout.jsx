@@ -2,7 +2,8 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { fmtDate, exCount } from '../lib/format.ts'
-import { routineSources, saveSessionAsRoutine } from '../lib/session-routines.js'
+import { routineSources } from '../lib/session-routines.js'
+import { SavePlan } from './TrainingOptions.jsx'
 import Icon from './Icon.jsx'
 
 /* Plan → "Routine from a past workout" (idea by @alexgrandasoto, #1010). The same copy as a
@@ -11,16 +12,12 @@ import Icon from './Icon.jsx'
    the routine opens right away to be tidied up. Your workouts stay as they are. */
 function RoutineFromWorkout({ close, onSaved }) {
   const workouts = useStore(s => s.S.workouts)
-  const update = useStore(s => s.update)
   const list = routineSources(workouts)
-  const pick = w => {
-    let id = null
-    try { update(s => { id = saveSessionAsRoutine(s, w, w.name) }) }
-    catch { useUI.getState().toast(t('That workout has no exercises to copy.')); return }
+  const pick = w => useUI.getState().openSheet(done => <SavePlan workout={w} close={done} onSaved={id => {
     close()
     useUI.getState().toast(t('Saved as a routine. Your workout stays as it was.'))
-    if (id && onSaved) onSaved(id)
-  }
+    onSaved?.(id)
+  }} />)
   return <>
     <h3>{t('Routine from a past workout')}</h3>
     <div className="muted small" style={{ marginBottom: 12 }}>{t('Pick one you did, imported ones too. Its exercises and sets become a routine you can tweak.')}</div>

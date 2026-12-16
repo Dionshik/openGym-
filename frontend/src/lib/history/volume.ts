@@ -1,3 +1,4 @@
+import { loggedAssisted, EXIDX } from '../exercises.ts'
 // Volume and set counts: a session's tonnage (warm-ups, per-side rows, drops, dumbbells and body
 // weight counted as the settings say), its day and duration, and how many sets are done.
 import { isoOf } from '../format.ts'
@@ -38,7 +39,7 @@ export function workoutVolume(w: WorkoutLike, { warmups = false, bodyweight = 0,
   // no resistance leaves the set as it always was. The saved `vol` never passes it, like body weight.
   ;(Array.isArray(w?.entries) ? w.entries : []).forEach(e => {
     const f = volumeFactor(e)
-    const body = bodyweight > 0 ? bodyLoadOf(e?.id) : null
+    const body = bodyweight > 0 && e?.id ? bodyLoadOf({ ...EXIDX[e.id], assisted: loggedAssisted(e) }) : null
     const own = body ? bodyweight * (body.share as number) : 0
     const helped = body ? !!body.assisted : !!bands && bandsHelp(e)
     ;(Array.isArray(e?.sets) ? e.sets : []).forEach(s => {

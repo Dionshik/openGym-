@@ -1,3 +1,4 @@
+import { ArtSettings } from '../components/Technique.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
@@ -524,6 +525,7 @@ export default function Admin() {
 
     {/* Online food lookup and the Apple Health connection: off until switched on here. */}
     <AdminExtras />
+    <ArtSettings />
 
     {/* The shared exercise pool has a screen of its own — it is the one part of running the
         instance that moderators share with admins, so it cannot live on an admin-only page. */}

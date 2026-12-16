@@ -18,7 +18,7 @@
 // load or with reps has records here; holds and cardio have their own lines elsewhere.
 import { isWarmupRow, isSideSet } from './workout-model.ts'
 import { metricRowsForEntry, workoutAt, bestWeightFor } from './history.ts'
-import { isAssisted, beatsWeight } from './exercises.ts'
+import { isAssisted, loggedAssisted, beatsWeight } from './exercises.ts'
 import { estimate1RM, oneRmRepsOf, best1RM, weightedEstimate, FORMULAS, DEFAULT_FORMULA, REP_CAP } from './onerm.ts'
 import { historyAs } from './dumbbells.ts'
 import { t, tn } from './i18n.js'
@@ -64,23 +64,22 @@ const cache = new WeakMap()
  * every done work set as `{ w, r }`; `weight` and `e1rm` come from the same readers as the finish
  * summary (bestWeightFor, best1RM), so a live trophy and the summary agree.
  */
-export function recordBaseline(H, exId, { as = 'as', formula = DEFAULT_FORMULA } = {}) {
+export function recordBaseline(H, exId, { as = 'as', formula = DEFAULT_FORMULA, assisted = isAssisted(exId) } = {}) {
   const ws = H?.workouts
   if (!Array.isArray(ws) || exId == null) return emptyBaseline(exId)
   let byKey = cache.get(ws)
   if (!byKey) { byKey = new Map(); cache.set(ws, byKey) }
-  const key = exId + '|' + as + '|' + formula
+  const key = exId + '|' + as + '|' + formula + '|' + assisted
   if (byKey.has(key)) return byKey.get(key)
   const view = historyAs(H, exId, as)
   const points = []
   for (const w of view.workouts || []) {
-    for (const en of w.entries || []) if (en?.id === exId) points.push(...doneSets(en))
+    for (const en of w.entries || []) if (en?.id === exId && loggedAssisted(en) === assisted) points.push(...doneSets(en))
   }
-  const assisted = isAssisted(exId)
   const base = {
     exId, assisted,
     any: points.length > 0,
-    weight: bestWeightFor(H, exId, as),
+    weight: bestWeightFor(H, exId, as, assisted),
     e1rm: assisted ? 0 : (best1RM(H, exId, formula, as)?.est || 0),
     volume: assisted ? 0 : Math.max(0, ...points.map(p => p.w * p.r)),
     points,
@@ -118,7 +117,7 @@ export function recordKindsOf(set, base, formula = DEFAULT_FORMULA) {
   const kinds = []
   // The load test of lib/finish-workout.js isWeightPr, against the running best: a first load
   // (nothing loaded before) is not a record here, as it is not one anywhere on this set.
-  if (w > 0 && base.weight > 0 && beatsWeight(base.exId, w, base.weight)) kinds.push('weight')
+  if (w > 0 && base.weight > 0 && beatsWeight({ id: base.exId, assisted: base.assisted }, w, base.weight)) kinds.push('weight')
   const rec = repsRecordAt(base, w)
   if (rec != null && recordReps(set, r) > rec) kinds.push('reps')
   if (!base.assisted && w > 0) {
@@ -176,7 +175,7 @@ export function entryRecords(entry, base, formula = DEFAULT_FORMULA) {
 export function savedEntryRecords(S, w, entry, { as = 'as', formula = DEFAULT_FORMULA } = {}) {
   const at = workoutAt(w)
   const before = (S?.workouts || []).filter(x => x && x !== w && (w?.id == null || x.id !== w.id) && workoutAt(x) < at)
-  return entryRecords(entry, recordBaseline(beforeView(S, before), entry.id, { as, formula }), formula)
+  return entryRecords(entry, recordBaseline(beforeView(S, before), entry.id, { as, formula, assisted: loggedAssisted(entry) }), formula)
 }
 
 // One state object per "before" list would defeat the cache, so it is keyed on the workout list's
@@ -240,7 +239,7 @@ export function repRecordTable(S, exId, { as = 'as', formula = DEFAULT_FORMULA, 
   const sets = []
   for (const w of view?.workouts || []) {
     for (const en of w.entries || []) {
-      if (en?.id !== exId) continue
+      if (en?.id !== exId || loggedAssisted(en) !== assisted) continue
       for (const s of doneSets(en)) if (s.w > 0) sets.push({ ...s, d: w.d, t: workoutAt(w) })
     }
   }

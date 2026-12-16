@@ -164,6 +164,16 @@ function setsRepsText(cfg: ExerciseCfg): string {
 // `at` is where a training-max rule stands (the 5/3/1 week of the next session, progression.ts
 // tmWeekFor) when the caller knows; without it 5/3/1 reads as its first week.
 export function exLine(cfg: ExerciseCfg, unit: string, speedUnit?: string | null, at?: TmAt): string {
+  if (cfg?.prog === 'off' && Array.isArray(cfg.plannedSets) && cfg.plannedSets.length) {
+    return isoRun(cfg.plannedSets.map(row => {
+      const prefix = isWarmupRow(row) ? t('Warm-up') + ' ' : ''
+      return prefix + setLabelText(cfg.id, row, cfg, speedUnit, unit)
+    }).join(' · '))
+  }
+  if (cfg?.sideTargets?.L && cfg.sideTargets.R) {
+    const { L, R } = cfg.sideTargets
+    return isoRun([t('Left') + ' ' + fmtNum(L.w) + ' × ' + L.r, t('Right') + ' ' + fmtNum(R.w) + ' × ' + R.r].join(' · ') + ' ' + unit)
+  }
   return isoRun(exLineText(cfg, unit, speedUnit, at))
 }
 // The training-max rules (package P1 owns their logic); read straight off the slot here.

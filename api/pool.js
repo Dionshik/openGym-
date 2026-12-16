@@ -62,13 +62,28 @@ export function cleanExercise(input) {
   // An exercise imported from another app arrives with `eq: "custom"`. It can be shared once
   // its owner has said what it is actually done with.
   if (!EQUIP.has(e.eq)) return { ok: false, code: 'eq', error: 'the exercise needs equipment — edit it and pick one first' };
+  const options = {};
+  if (typeof e.assisted === 'boolean') options.assisted = e.assisted;
+  if (['regular', 'paired', 'alternating'].includes(e.loadMode)) options.loadMode = e.loadMode;
+  if (options.loadMode === 'paired') options.dbLoad = e.dbLoad === 'total' ? 'total' : 'each';
+  if (e.parentId != null) {
+    if (typeof e.parentId !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(e.parentId) || e.parentId === id)
+      return { ok: false, code: 'parent', error: 'invalid variant parent' };
+    options.parentId = e.parentId;
+    options.variant = {};
+    for (const k of ['grip', 'width', 'position', 'angle']) {
+      const field = str(e.variant?.[k], 60);
+      if (field) options.variant[k] = field;
+    }
+  }
+  if (typeof e.mediaFrom === 'string' && libraryHas(e.mediaFrom)) options.mediaFrom = e.mediaFrom;
   const primaries = muscles(e.primaries);
   const secondaries = muscles(e.secondaries).filter(m => !primaries.includes(m));
   const tg = MUSCLE.has(e.tg) ? e.tg : (primaries[0] || '');
   return {
     ok: true,
     ex: {
-      id, n, bp: e.bp, eq: e.eq, tg, primaries, secondaries,
+      id, n, bp: e.bp, eq: e.eq, tg, primaries, secondaries, ...options,
       muscleGroups: [...primaries, ...secondaries], sm: secondaries,
       desc: String(e.desc == null ? '' : e.desc).trim().slice(0, 1000)
     }
@@ -77,7 +92,7 @@ export function cleanExercise(input) {
 
 // What every profile's device is sent: the exercise and whether it is retired. Not the status
 // history, not the note, and not who suggested it.
-const PUBLIC = ['id', 'n', 'bp', 'eq', 'tg', 'primaries', 'secondaries', 'muscleGroups', 'sm', 'desc'];
+const PUBLIC = ['id', 'n', 'bp', 'eq', 'tg', 'primaries', 'secondaries', 'muscleGroups', 'sm', 'desc', 'parentId', 'variant', 'assisted', 'loadMode', 'dbLoad', 'mediaFrom'];
 const publicRow = r => ({ ...Object.fromEntries(PUBLIC.map(k => [k, r[k]])), ...(r.status === 'retired' ? { retired: true } : {}) });
 const live = r => r.status === 'approved' || r.status === 'retired';
 
@@ -108,6 +123,13 @@ export function createPool({ dataDir, atomicWrite }) {
     atomicWrite(file, JSON.stringify(state), 0o600);
   };
   const find = id => state.items.find(r => r.id === id) || null;
+  const cleanSubmission = input => {
+    const value = cleanExercise(input);
+    if (!value.ok || !value.ex.parentId) return value;
+    const parent = find(value.ex.parentId);
+    if (libraryHas(value.ex.parentId) || (parent && live(parent) && !parent.parentId)) return value;
+    return { ok: false, code: 'parent', error: 'Share the original exercise first.' };
+  };
   const nameTaken = (name, exceptId) => {
     const k = name.toLowerCase();
     return libraryNames.has(k) || state.items.some(r => live(r) && r.id !== exceptId && r.n.toLowerCase() === k);
@@ -133,7 +155,7 @@ export function createPool({ dataDir, atomicWrite }) {
       if (touched) save(false);
     },
 
-    routes({ json, readBody, readSession, requireMod, audit }) {
+    routes({ json, readBody, readSession, requireMod, audit, illustrations }) {
       const signedIn = (req, res) => {
         const user = readSession(req);
         if (!user) { json(res, 401, { error: 'not signed in' }); return null; }
@@ -146,7 +168,7 @@ export function createPool({ dataDir, atomicWrite }) {
 
         'GET /api/pool': async (req, res) => {
           const user = signedIn(req, res); if (!user) return;
-          json(res, 200, { rev: state.rev, items: pool.publicItems(), mine: mineOf(user.id) });
+          json(res, 200, { rev: state.rev + (illustrations?.revision() || 0), items: pool.publicItems(), mine: mineOf(user.id), ...(illustrations?.revision() ? { art: illustrations.shared() } : {}) });
         },
 
         // Suggest one of your own exercises, or send a corrected version of one that is still
@@ -154,7 +176,7 @@ export function createPool({ dataDir, atomicWrite }) {
         'POST /api/pool/submit': async (req, res) => {
           const user = signedIn(req, res); if (!user) return;
           const body = await readBody(req);
-          const c = cleanExercise(body.exercise);
+          const c = cleanSubmission(body.exercise);
           if (!c.ok) return json(res, 400, { error: c.error, code: c.code });
           // A custom exercise may deliberately share an id with a built-in one on its owner's
           // device (it overrides it there). Shared with everyone, it would override it for everyone.
@@ -210,7 +232,7 @@ export function createPool({ dataDir, atomicWrite }) {
           if (body.action !== 'approve') return json(res, 400, { error: 'action must be approve or reject' });
           let next = cur;
           if (body.edits) {
-            const c = cleanExercise({ ...body.edits, id: cur.id });
+            const c = cleanSubmission({ ...body.edits, id: cur.id });
             if (!c.ok) return json(res, 400, { error: c.error, code: c.code });
             next = { ...cur, ...c.ex };
           }
@@ -229,7 +251,7 @@ export function createPool({ dataDir, atomicWrite }) {
           const body = await readBody(req);
           const cur = find(String(body.id || ''));
           if (!cur || !live(cur)) return json(res, 404, { error: 'no such shared exercise' });
-          const c = cleanExercise({ ...body.exercise, id: cur.id });
+          const c = cleanSubmission({ ...body.exercise, id: cur.id });
           if (!c.ok) return json(res, 400, { error: c.error, code: c.code });
           if (nameTaken(c.ex.n, cur.id)) return json(res, 409, { error: `“${c.ex.n}” already exists in the library`, code: 'name' });
           Object.assign(cur, c.ex, { reviewedBy: mod.id, reviewedAt: Date.now() });

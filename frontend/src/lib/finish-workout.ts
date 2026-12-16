@@ -3,7 +3,7 @@
 import { stopAt, pauseSpans, pausedBetween } from './workout-pause.js'
 import { bestWeightForEntry, bestWeightFor, cleanupSg } from './history.ts'
 import { hasCompletedWork, isSideSet, isWarmupRow } from './workout-model.ts'
-import { beatsWeight, betterWeight } from './exercises.ts'
+import { beatsWeight, betterWeight, loggedAssisted } from './exercises.ts'
 import { is1RMRecord } from './onerm.ts'
 import { entryDbLoad } from './dumbbells.ts'
 import { cleanBrand } from './gym-split.js'
@@ -121,8 +121,9 @@ export function sessionPrs(H: State, entries: Entry[] | null | undefined, { form
   const e1prs: ({ id: string } & OneRmRecord)[] = []
   ;(entries || []).forEach(e => {
     const loads = (e.sets || []).filter(s => s.done && !isWarmupRow(s)).map(s => s.w).filter((w): w is number => w! > 0)
-    const mx = loads.length ? loads.reduce((a, b) => betterWeight(e.id, a, b)) : 0
-    if (isWeightPr(H, e.id, mx, entryDbLoad(e))) prs.push(e.id)
+    const assisted = loggedAssisted(e)
+    const mx = loads.length ? loads.reduce((a, b) => betterWeight({ assisted }, a, b)) : 0
+    if (beatsWeight({ assisted }, mx, bestWeightFor(H, e.id, entryDbLoad(e), assisted))) prs.push(e.id)
     const rec = formula ? is1RMRecord(H, e.id, e, formula) : is1RMRecord(H, e.id, e)
     if (rec && !prs.includes(e.id)) e1prs.push({ id: e.id, ...rec })
   })
@@ -145,6 +146,7 @@ export function buildCompletedWorkout(active: FinishActive, { end = Date.now(), 
       id: entry.id,
       // Only what was logged — the live-session bookkeeping on a row stays behind (finishedRow).
       sets: (entry.sets || []).map(finishedRow),
+      ...(entry.sets?.some(s => s?.restSec != null) ? { setRests: entry.sets.map(s => s?.restSec ?? null) } : {}),
       topW: bestWeightForEntry(entry) || null,
       target: entry.target || null,
       // Which routine this entry came from, and whether it counts for progression. Written

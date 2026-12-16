@@ -1,3 +1,5 @@
+import { LoadControls } from './TrainingOptions.jsx'
+import { dateFromText } from '../../../api/coach/core/logtext-parse.js'
 // Log a past workout → "Type it out instead": a session written the way it sits in a notes app,
 // one exercise per line ("Bench press 60x8, 60x8, 62.5x6"). lib/typed-workout.js reads the lines,
 // lib/log-workout.js files the workout (the MCP log_workout path), so a typed session gets its
@@ -51,7 +53,9 @@ export function typedSetsText(row, S) {
     + (s.weight > 0 ? ' · ' + fmtNum(s.weight) + ' ' + unit : s.bw ? ' · ' + t('Bodyweight') : '') + effortOf(s)
   const runs = []
   for (const s of sets) {
-    const text = one(s)
+    const text = s.sides && row.loadMode === 'alternating'
+      ? ['L', 'R'].filter(k => s.sides[k]).map(k => (k === 'L' ? t('Left') : t('Right')) + ' ' + one(s.sides[k])).join(' / ')
+      : one(s)
     if (runs.length && runs[runs.length - 1].text === text) runs[runs.length - 1].n++
     else runs.push({ text, n: 1 })
   }
@@ -69,12 +73,14 @@ export function TypedWorkout({ initial, close, pickExercise }) {
   const [dur, setDur] = useState(initial?.dur || 60)
   const [text, setText] = useState('')
   const [picks, setPicks] = useState({})
+  const [loads, setLoads] = useState({})
+  const lines = raw => readTypedWorkout(raw).map((row, i) => ({ ...row, ...loads[i] }))
   const areaRef = useRef(null)
   const onFocus = useSheetKeyboard(areaRef)
   const today = todayISO()
   // Each line goes through the library search: the deferred copy keeps typing at full speed.
   const typed = useDeferredValue(text)
-  const read = useMemo(() => typedWorkoutInput(S, readTypedWorkout(typed), { picks }), [S, typed, picks])
+  const read = useMemo(() => typedWorkoutInput(S, lines(typed), { picks }), [S, typed, picks, loads])
   const nameOf = id => exerciseNameText(exOr(id))
   const pick = (name, id) => setPicks(p => ({ ...p, [nameKey(name)]: id }))
   const change = r => {
@@ -92,7 +98,7 @@ export function TypedWorkout({ initial, close, pickExercise }) {
     if (endsInFuture(date, time, dur)) { toast(t('That’s still in the future. Try an earlier start.')); return }
     // Read again from the text itself, not the deferred copy, against the profile as it is now.
     const now = Date.now()
-    const q = typedWorkoutInput(st, readTypedWorkout(text), { picks })
+    const q = typedWorkoutInput(st, lines(text), { picks })
     if (!q.ready) return
     const built = buildLoggedWorkout(st, { ...q.input, date, start: time, durationMin: Math.round(dur), name: t('Freestyle') }, { now })
     if (built.problems) {
@@ -118,7 +124,12 @@ export function TypedWorkout({ initial, close, pickExercise }) {
     <textarea ref={areaRef} className="input" rows={5} maxLength={TYPED_MAX_CHARS} value={text} data-typed-workout
       aria-label={t('Type a workout')} autoCapitalize="sentences" autoCorrect="off" spellCheck={false}
       placeholder={[t('Bench press 60x8, 60x8, 62.5x6'), t('Squat 100kg 5x5'), t('Plank 3x60s')].join('\n')}
-      onFocus={onFocus} onChange={e => setText(e.target.value)} />
+      onFocus={onFocus} onChange={e => {
+        setText(e.target.value)
+        setLoads({})
+        const found = dateFromText(e.target.value.split('\n')[0], today)
+        if (found?.whole) setDate(found.iso)
+      }} />
     {read.rows.length > 0 && <div className="sect-b" style={{ marginTop: 12 }} aria-live="polite" data-typed-rows>
       {read.rows.map((r, i) => {
         const subtitle = [r.problem ? PROBLEM[r.problem](r) : typedSetsText(r, S), !r.problem && r.note ? t('Note: {0}', r.note) : null].filter(Boolean).join(' · ')
@@ -126,6 +137,10 @@ export function TypedWorkout({ initial, close, pickExercise }) {
           <Row icon={r.problem ? 'warning' : 'checkCircle'} iconTint={r.problem ? 'var(--orange)' : 'var(--green)'}
             title={r.id ? nameOf(r.id) : (r.name || r.line)} subtitle={subtitle}
             accessory={r.name ? 'chevron' : 'none'} onClick={r.name ? () => change(r) : undefined} />
+          {!r.problem && r.mode === 'reps' && <details className="training-details">
+            <summary>{r.assisted ? t('Counterweight') : r.loadMode === 'paired' ? t('Both arms together') : r.loadMode === 'alternating' ? t('One side at a time') : t('Load settings')}</summary>
+            <LoadControls value={r} change={({ assisted, loadMode, dbLoad }) => setLoads(old => ({ ...old, [i]: { assisted, loadMode, dbLoad } }))} />
+          </details>}
           {!r.id && r.options.length > 0 && <div className="chips" style={{ flexWrap: 'wrap', overflow: 'visible', touchAction: 'auto', margin: '4px 0 8px' }}>
             {r.options.map(id => <button key={id} type="button" className="chip nocap" onClick={() => pick(r.name, id)}>{nameOf(id)}</button>)}
           </div>}

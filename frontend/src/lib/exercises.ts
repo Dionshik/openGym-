@@ -1,3 +1,4 @@
+import { exerciseCode } from './exercise-codes.js'
 import { EXDB, EXALIAS } from './exercises-data.js'
 import { EXTRA } from './exercises-extra.js'
 import { EXTRA_WGER } from './exercises-extra-wger.js'
@@ -425,11 +426,24 @@ export function defaultIncrement(exId: string | undefined, unit?: string): numbe
   return heavy ? 5 : 2.5
 }
 
+type LoadPreference = { assisted?: boolean; loadMode?: string; dbLoad?: string; legacyAssisted?: boolean }
+let loadPreferences: Record<string, LoadPreference> = {}
+export function registerLoadPreferences(value: unknown) {
+  loadPreferences = value && typeof value === 'object' ? value as Record<string, LoadPreference> : {}
+}
+export function loggedAssisted(entry: AssistedRef): boolean {
+  if (!entry || typeof entry === 'string') return isAssisted(entry)
+  if (typeof entry.target?.assisted === 'boolean') return entry.target.assisted
+  if (typeof entry.assisted === 'boolean') return entry.assisted
+  const id = entry.id
+  return id ? loadPreferences[id]?.legacyAssisted ?? (typeof EXIDX[id]?.legacyAssisted === 'boolean' ? !!EXIDX[id]?.legacyAssisted : assistedShape(EXIDX[id] || entry)) : assistedShape(entry)
+}
 export function isAssisted(idOrEx: AssistedRef): boolean {
   if (!idOrEx) return false
-  if (typeof idOrEx === 'string') return !!assistedShape(EXIDX[idOrEx])
+  if (typeof idOrEx === 'string') return loadPreferences[idOrEx]?.assisted ?? assistedShape(EXIDX[idOrEx])
   if (typeof idOrEx.assisted === 'boolean') return idOrEx.assisted
   if (typeof idOrEx.target?.assisted === 'boolean') return idOrEx.target.assisted
+  if (idOrEx.id && typeof loadPreferences[idOrEx.id]?.assisted === 'boolean') return !!loadPreferences[idOrEx.id]?.assisted
   const known = idOrEx.id ? EXIDX[idOrEx.id] : null
   return !!assistedShape(known || idOrEx)
 }
@@ -679,6 +693,12 @@ export function warmSearch(list: unknown, { chunk = 300 }: { chunk?: number } = 
 // as "squat" or "clean" would also drag in "squad" and "lean", and since the callers keep
 // catalogue order those strays would land ahead of the real matches (QA C26).
 export function searchExercises<E extends Exercise>(list: E[], query: string | null | undefined): E[] {
+  const raw = query?.trim() || ''
+  if (/^#[a-z0-9]+$/i.test(raw)) {
+    const code = raw.toUpperCase()
+    const exact = list.filter(e => exerciseCode(e.id) === code)
+    return exact.length ? exact : list.filter(e => exerciseCode(e.id).startsWith(code))
+  }
   const tokens = queryTokens(query)
   if (!tokens.length) return list
   resetNearCache()

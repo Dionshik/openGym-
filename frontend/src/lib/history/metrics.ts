@@ -1,7 +1,7 @@
 // What an entry counts as: its completed work rows for a metric (reps, time, cardio, distance),
 // which metric is the entry's own, and its best load and reps.
 import { phaseForSet, modeForSet, modeForEntry, isWarmupRow, normalizeMode, hasCompletedWork, isSideSet } from '../workout-model.ts'
-import { isAssisted, betterWeight } from '../exercises.ts'
+import { loggedAssisted, betterWeight } from '../exercises.ts'
 import type { Entry, SetRow, Workout } from '../../types/model.ts'
 
 /** An entry as these read it: older records miss most fields. */
@@ -76,7 +76,7 @@ export function bestWeightForEntry(entry: EntryLike = {}): number {
     : workRows.filter(set => hasCompletedWork(set) && !isWarmupRow(set))
   // On an assistance machine the smallest load is the best set, so "best" folds the other way
   // (issue #232). Everything below still returns a plain number — the caller does not branch.
-  const assisted = isAssisted(entry.id ? { id: entry.id } : entry)
+  const assisted = loggedAssisted(entry)
   let best = 0
   let hasUsableWeight = false
   completedRows.forEach(set => {
@@ -91,7 +91,7 @@ export function bestWeightForEntry(entry: EntryLike = {}): number {
       // and then ask for negative help next time. Anyone truly needing none has left the machine
       // behind and should log the unassisted exercise instead.
       if (assisted && !(weight > 0)) return
-      best = hasUsableWeight ? betterWeight(entry.id, best, weight) : weight
+      best = hasUsableWeight ? betterWeight({ assisted }, best, weight) : weight
       hasUsableWeight = true
     })
   })

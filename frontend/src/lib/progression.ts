@@ -1,3 +1,4 @@
+import { bothReached } from './training-targets.js'
 // Automatic progression (issue #17).
 //
 // Everything here is a pure function of the workout history. Nothing writes back into a
@@ -17,7 +18,7 @@
 // So a session that fell apart can never advance the load as though it had succeeded.
 
 import { modeOf, repStep, rerampWarmups, isBw, isPerSide, entryExcluded, entryRoutineId, lastAcrossRoutines, restPauseGoal } from './history.ts'
-import { EXIDX, isAssisted, isLoadedEq, defaultIncrement } from './exercises.ts'
+import { EXIDX, isAssisted, loggedAssisted, isLoadedEq, defaultIncrement } from './exercises.ts'
 import { isWarmupRow, isSideSet, syncSideAggregate, makeSideSet, isRestPauseSet } from './workout-model.ts'
 import { normalizeRepRange } from './rep-range.js'
 import { nextRung } from './ladders.js'
@@ -317,7 +318,7 @@ export function planChanged(planned: Planned | null | undefined, cfg: ExerciseCf
 // (issue #232).
 function loadOf(entry: Entry | null | undefined, sets: SetRow[]): number {
   const done = sets.filter(s => s.done).map(s => s.w || 0)
-  if (!isAssisted(entry && entry.id ? { id: entry.id } : entry)) return Math.max(0, ...done)
+  if (!loggedAssisted(entry)) return Math.max(0, ...done)
   const loaded = done.filter(w => w > 0)
   return loaded.length ? Math.min(...loaded) : 0
 }
@@ -393,7 +394,7 @@ export function readSession(entry: Entry | null | undefined, fallback?: Exercise
   const top = step > 0 && sets.length ? Number(sets[0]!.w) || 0 : 0
   // A training-max session (lib/training-max.ts) planned each row's weight: a row taken lighter than
   // planned is not the row done. Only a session built under such a rule carries both stamps.
-  const rowW = entry && entry.target && Number(target.tm) > 0 && Array.isArray(target.rowWeights) && !isAssisted({ id: entry.id })
+  const rowW = entry && entry.target && Number(target.tm) > 0 && Array.isArray(target.rowWeights) && !loggedAssisted(entry)
     ? (target.rowWeights as unknown[]).map(w => Number(w) || 0) : null
   // Top set then % back-off (lib/backoff.js): only the top set decides, and each back-off set is
   // held to its share of the top set as logged, at its planned weight when the top went as planned.
@@ -405,7 +406,7 @@ export function readSession(entry: Entry | null | undefined, fallback?: Exercise
   const heavyEnough = (s: SetRow, k: number) => (rowW ? (Number(s.w) || 0) >= (rowW[k] ?? 0) - 0.05
     : pct ? k === 0 || !(topW > 0) || (Number(s.w) || 0) >= pctFloor(k)
       : !(top > 0) || k === 0 || (Number(s.w) || 0) >= backoffAt(top, k, step) - 0.05)
-  const reps = sets.map((s, k) => (s.done && heavyEnough(s, k) ? (s.r || 0) : 0))
+  const reps = sets.map((s, k) => (s.done && heavyEnough(s, k) && (!target.sideTargets || bothReached(s, target)) ? (s.r || 0) : 0))
   if (pct) {
     const goal0 = rowGoals ? rowGoals[0] ?? 0 : (target.reps || 0)
     return {
@@ -449,7 +450,7 @@ export function sessionsFor(S: State, exId: string | undefined, fallback?: Exerc
 function sessionsIn(S: State, exId: string | undefined, fallback: ExerciseCfg | null | undefined, rid: string | null | undefined): Session[] {
   const out: Session[] = []
   ;(S.workouts || []).forEach(w => {
-    const entry = (w.entries || []).find(e => e && e.id === exId && (!rid || entryRoutineId(w, e) === rid))
+    const entry = (w.entries || []).find(e => e && e.id === exId && loggedAssisted(e) === isAssisted({ ...fallback, id: exId }) && (!rid || entryRoutineId(w, e) === rid))
     if (!entry) return
     // A session that does not count for this exercise cannot become the baseline for its next
     // prescription. Exclusion is per-entry now (ENG-11): a legacy whole-workout

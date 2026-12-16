@@ -90,7 +90,7 @@ export const isOneArm = (cfg: ExerciseCfg | null | undefined): boolean => {
 /** Whether this is a goblet lift: one bell held at the chest in both hands. */
 export const isGoblet = (cfg: ExerciseCfg | null | undefined): boolean => GOBLET.test(exOf(cfg?.id)?.n || '')
 /** How many bells are lifted at once: 1 for one-arm work, else 2. */
-export const bellsIn = (cfg: ExerciseCfg | null | undefined): 1 | 2 => (isOneArm(cfg) ? 1 : 2)
+export const bellsIn = (cfg: ExerciseCfg | null | undefined): 1 | 2 => (cfg?.loadMode === 'paired' ? 2 : cfg?.loadMode === 'alternating' || isOneArm(cfg) ? 1 : 2)
 
 /**
  * A freestyle entry's target with the meaning it is logged in stamped on it, as buildPlannedEntry

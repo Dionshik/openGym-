@@ -1,3 +1,4 @@
+import { loggedAssisted, isAssisted as currentAssistance } from './exercises.ts'
 import { metricEntriesForExercise, metricRowsForEntry, bestWeightForEntry, completedRepsOf, modeOf, workoutAt, countsWarmups } from './history.ts'
 import { completedVolumeOf, isWarmupRow } from './workout-model.ts'
 import { bestSetOf } from './onerm.ts'
@@ -38,7 +39,7 @@ export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS } = {}) {
   workouts.forEach(w => {
     // A combined session can contain the same exercise more than once. Keep one dated
     // snapshot, but read every completed occurrence that shares the session's latest mode.
-    const entries = metricEntriesForExercise(w, exId)
+    const entries = metricEntriesForExercise(w, exId).filter(x => loggedAssisted(x.entry) === currentAssistance(exId))
     if (!entries.length) return
     const mode = entries.at(-1).mode
     const sameMode = entries.filter(item => item.mode === mode)
@@ -129,7 +130,7 @@ export function bestSetFor(S, exId, mode = modeOf({ id: exId }), as) {
     const w = as ? workoutAs(stored, exId, as) : stored
     let t = null
     for (const en of w.entries || []) {
-      if (en.id !== exId) continue
+      if (en.id !== exId || loggedAssisted(en) !== currentAssistance(exId)) continue
       for (const set of metricRowsForEntry(en, mode)) {
         t ??= workoutAt(w)
         if (!best || better(set, best.set) || (!better(best.set, set) && t < best.t)) best = { d: w.d, set, target: en.target || null, t }

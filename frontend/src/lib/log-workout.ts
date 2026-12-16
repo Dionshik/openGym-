@@ -1,3 +1,5 @@
+import { codeMatches } from './exercise-codes.js'
+import { loadFields } from './training-targets.js'
 // A session described rather than tapped through ("dumbbell curls, 12 kg, 12/12/10") turned into
 // the workout the app would have saved had it been logged on the phone. Written for the MCP
 // server's log_workout tool, which hands it a structured description an LLM read out of what the
@@ -11,14 +13,14 @@
 // variant ("shoulder press" is the barbell one), and the reply says which; what it does not do is
 // pick between names the catalogue spells alike or invent an exercise: those come back as a
 // problem to put to the user instead of a workout filed under the wrong lift.
-import { EXIDX, canonicalExId, betterWeight, beatsWeight, isCardio, allExercises } from './exercises.ts'
+import { EXIDX, canonicalExId, loggedAssisted, betterWeight, beatsWeight, isCardio, allExercises } from './exercises.ts'
 import { ALL_EQUIPMENT } from './equipment.js'
 import { mergedInto } from './exercise-merge.js'
 import { exerciseCandidates, importId, bpFromName } from './import-csv.js'
 import { bestWeightFor, bestWeightForEntry, workoutVolume, EFFORT } from './history.ts'
 import { buildCompletedWorkout } from './finish-workout.ts'
 import { withMeaning, entryDbLoad } from './dumbbells.ts'
-import { isWarmupRow } from './workout-model.ts'
+import { isWarmupRow, syncSideAggregate } from './workout-model.ts'
 import { insertChronological, backfillStart } from './backfill.js'
 import { rebuildPrHistory } from './workout-date.ts'
 import { stampWorkout } from './sync-merge.ts'
@@ -49,6 +51,7 @@ export interface LogProfile extends State {
 
 /** One described set (the MCP tool's schema; anything else is refused here too). */
 export interface LoggedSetInput {
+  sides?: Partial<Record<'L' | 'R', { reps: number; weight?: number } | null>>
   reps?: number | null
   seconds?: number | null
   weight?: number | null
@@ -64,6 +67,9 @@ export interface LoggedSetInput {
 }
 
 export interface LoggedExerciseInput {
+  assisted?: boolean
+  loadMode?: 'regular' | 'paired' | 'alternating'
+  dbLoad?: 'each' | 'total'
   exercise?: unknown
   createCustom?: boolean
   bodyPart?: string | null
@@ -155,6 +161,9 @@ export function resolveExercise(S: LogProfile, ref: unknown): ExerciseHit {
   if (Object.hasOwn(EXIDX, text) && Object.hasOwn(EXIDX, canon)) return { id: canon, name: EXI[canon]!.n }
   // Compared as stored: an exercise made from a longer name keeps its first CUSTOM_NAME_MAX
   // characters, and the same long name has to find it again instead of making it twice.
+  const keys = codeMatches(allExercises(S), text, S.exAliases || {})
+  if (keys.length === 1) return { id: keys[0].id, name: keys[0].n }
+  if (keys.length > 1) return { problem: 'ambiguous code or alias', ambiguous: true, candidates: keys.map((e: { id: string; n: string }) => ({ id: e.id, name: e.n })) }
   const named = customs.filter(c => nameKey(c.n) === nameKey(text.slice(0, CUSTOM_NAME_MAX)))
   if (named.length === 1) return { id: named[0]!.id, name: named[0]!.n, custom: true }
   if (named.length > 1) {
@@ -402,6 +411,7 @@ export function buildLoggedWorkout(S: LogProfile, input: LoggedWorkoutInput | nu
       return
     }
     const mode = timed ? 'time' : 'reps'
+    const load = { ...loadFields(own), ...loadFields(S.loadPrefs?.[hit.id!]), ...loadFields(ex) }
     const rows: SetRow[] = []
     sets.forEach((s, j) => {
       const where = `${at}.sets[${j}]`
@@ -415,6 +425,24 @@ export function buildLoggedWorkout(S: LogProfile, input: LoggedWorkoutInput | nu
       }
       const { row, problem } = rowOf(s, mode, toProfile)
       if (problem) problems.push({ field: where, problem })
+      else if (mode === 'reps' && load.loadMode === 'alternating') {
+        if (!s.sides) {
+          const perSide = { ...row, done: true }
+          rows.push(syncSideAggregate({ ...row, sides: { L: perSide, R: { ...perSide } } }))
+          return
+        }
+        const side = (k: 'L' | 'R') => {
+          const value = s.sides?.[k]
+          if (!value) return { w: 0, r: 0, done: false }
+          const weight = value.weight ?? 0
+          if (!Number.isInteger(value.reps) || value.reps <= 0 || value.reps > LOG_LIMITS.maxReps ||
+              !Number.isFinite(weight) || weight < 0 || toProfile.toKg(weight) > LOG_LIMITS.maxKg) {
+            problems.push({ field: where, problem: 'invalid side load' })
+          }
+          return { w: toProfile.convert(weight), r: value.reps, done: true }
+        }
+        rows.push(syncSideAggregate({ ...row, sides: { L: side('L'), R: side('R') } }))
+      }
       else rows.push(mode === 'time' ? { ...row, sec: Math.round(v!) } : row!)
     })
     // The meaning of a dumbbell weight is stamped the way a freestyle entry gets it (sheets.jsx
@@ -423,6 +451,7 @@ export function buildLoggedWorkout(S: LogProfile, input: LoggedWorkoutInput | nu
     const fixed = meanings && Object.hasOwn(meanings, hit.id!) ? meanings[hit.id!] : null
     const target: { id: string; mode?: string; dbLoad?: string } = fixed === 'each' || fixed === 'total' ? { ...cfg, dbLoad: fixed } : fixed === 'as' ? cfg : withMeaning(S, cfg, hit.id!)
     const note = String(ex.note ?? '').trim().slice(0, 280)
+    if (!timed) Object.assign(target, loadFields(load))
     entries.push({ id: hit.id!, sets: rows, target, ...(note ? { note } : {}) })
     resolved.push({ input: ex.exercise, id: hit.id!, name: hit.name!, mode, ...(target.dbLoad ? { weightMeans: target.dbLoad } : {}), ...(hit.created ? { created: true } : {}) })
   })
@@ -477,10 +506,12 @@ export function buildLoggedWorkout(S: LogProfile, input: LoggedWorkoutInput | nu
   const id = importId('mw', JSON.stringify([
     date, input!.start ?? null, dur ?? null, input!.name ?? null, input!.note ?? null, input!.unit ?? null,
     exercises.map(ex => [ex.exercise, ex.createCustom === true, ex.note ?? null,
+      ...(ex.loadMode || ex.assisted != null ? [loadFields(ex)] : []),
       ex.sets.map(s => {
         const row = [s.reps ?? null, s.seconds ?? null, s.weight ?? null, s.warmup === true, s.failure === true, s.rir ?? null, s.rpe ?? null]
         // Cardio's fields join only when there are any: every lifting description keeps the id it
         // always had, so a retry across versions still finds its workout.
+        if (s.sides) return [...row, s.sides]
         const cardio = [s.minutes, s.speed, s.distance, s.incline]
         return cardio.some(v => v != null) ? [...row, ...cardio.map(v => v ?? null), input!.speedUnit ?? null] : row
       })]),
@@ -544,13 +575,14 @@ export function appendLoggedWorkout(S: LogProfile, built: BuiltWorkout, { now = 
     w.prs = []
     w.entries.forEach(e => {
       const loads = e.sets.filter(s => s.done && !isWarmupRow(s)).map(s => s.w).filter((x): x is number => x! > 0)
-      const mx = loads.length ? loads.reduce((a, b) => betterWeight(e.id, a, b)) : 0
-      if (beatsWeight(e.id, mx, bestWeightFor(S, e.id, entryDbLoad(e)))) w.prs!.push(e.id)
+      const assisted = loggedAssisted(e)
+      const mx = loads.length ? loads.reduce((a, b) => betterWeight({ assisted }, a, b)) : 0
+      if (beatsWeight({ assisted }, mx, bestWeightFor(S, e.id, entryDbLoad(e), assisted))) w.prs!.push(e.id)
     })
     S.exWeights = S.exWeights && typeof S.exWeights === 'object' ? S.exWeights : {}
     w.entries.forEach(e => {
       const mx = bestWeightForEntry(e)
-      if (mx > 0 && beatsWeight(e.id, mx, (S.exWeights![e.id] || {}).w || 0)) S.exWeights![e.id] = { w: mx, d: w.d }
+      if (mx > 0 && beatsWeight({ assisted: loggedAssisted(e) }, mx, (S.exWeights![e.id] || {}).w || 0)) S.exWeights![e.id] = { w: mx, d: w.d }
     })
     S.workouts = insertChronological(S.workouts, w)
   }

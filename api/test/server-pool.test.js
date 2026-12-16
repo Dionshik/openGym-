@@ -257,3 +257,21 @@ test('deleting an account takes its waiting suggestions and unsigns what it shar
   const disk = JSON.parse(fs.readFileSync(path.join(h.dataDir, 'pool.json'), 'utf8'));
   assert.equal(disk.items.length, 1);
 });
+
+test('a public variant keeps its root, grip, equipment and direction but not private data', async t => {
+  const h = await startServer(t);
+  const variant = { ...exercise(), parentId: '0652', assisted: true, loadMode: 'paired', dbLoad: 'each',
+    variant: { grip: 'narrow', private: 'never publish' }, mediaSource: { hash: 'private' }, aliases: ['private'] };
+  const submit = exercise => h.post(ANN, '/api/pool/submit', { exercise });
+  assert.equal((await submit({ ...variant, parentId: 'unknown' })).status, 400);
+  assert.equal((await submit(variant)).status, 200);
+  assert.equal((await h.post(ADMIN, '/api/mod/pool/review', { id: variant.id, action: 'approve' })).status, 200);
+  const [shared] = (await h.get(BOB, '/api/pool')).body.items;
+  assert.equal(shared.parentId, '0652');
+  assert.equal(shared.loadMode, 'paired');
+  assert.equal(shared.assisted, true);
+  assert.equal(shared.dbLoad, 'each');
+  assert.deepEqual(shared.variant, { grip: 'narrow' });
+  assert.equal(shared.mediaSource, undefined);
+  assert.equal(shared.aliases, undefined);
+});

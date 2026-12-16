@@ -207,7 +207,11 @@ function readSession(entry, fallback) {
     return { mode, bw, goal, ok: goal > 0 && enough && held.length > 0 && held.every(h => h >= goal) };
   }
   const goal = rowGoals ? Math.max(...rowGoals) : (target.reps || 0);
-  const reps = sets.map(s => (s.done ? (s.r || 0) : 0));
+  const met = s => !target.sideTargets || ['L', 'R'].every(k => {
+    const goal = target.sideTargets[k], side = s.sides?.[k];
+    return goal && side?.done && side.r >= goal.r && (target.assisted ? side.w <= goal.w : side.w >= goal.w);
+  });
+  const reps = sets.map(s => (s.done && met(s) ? (s.r || 0) : 0));
   // Set count is the dimension bodyweight work grows once reps hit their ceiling (upstream
   // #33), so it travels alongside the reps rather than being inferred from them downstream.
   const done = logged.filter(s => s.done).length;
@@ -242,6 +246,7 @@ function cleanEx(e, custom) {
   // absent flag has always meant "whatever the exercise says", and still does.
   if (e.bodyweight != null) o.bodyweight = !!e.bodyweight;
   if (e.side) o.side = true;
+  Object.assign(o, loadDetails(e));
   // A superset tag is an id the app mints (sg-0-1, hs + uid()), so it is bounded like one.
   if (e.sg) o.sg = ident(e.sg);
   // The plan's own note on the exercise and its backups (#1003), so a review or a revision
@@ -348,6 +353,9 @@ export function canonicalPlan(S) {
           // disagreeing with the catalogue, and `bodyweight: undefined` and an exercise the
           // dataset already calls bodyweight are the same plan and must hash the same.
           bodyweight: isBw(e, exOf(e.id, custom)), side: isPerSide(e),
+          ...(e.loadMode || e.assisted != null || e.sideTargets || e.plannedSets ? {
+            loadMode: e.loadMode, assisted: e.assisted, sideTargets: e.sideTargets, plannedSets: e.plannedSets
+          } : {}),
           sg: e.sg || ''
         };
       })
@@ -369,7 +377,11 @@ export function cleanPlan(S, now) {
     id: ident(r.id), name: r.name == null ? r.name : text(String(r.name), NAME_MAX),
     emoji: r.emoji == null ? r.emoji : glyphStr(String(r.emoji)),
     ...(policy(r.prog) ? { prog: r.prog } : {}),
-    ex: list(r.ex).filter(e => e && typeof e === 'object').map(e => cleanEx(e, custom))
+    ex: list(r.ex).filter(e => e && typeof e === 'object').map(e => {
+      const original = exOf(e.id, custom);
+      const automatic = original?.eq === 'leverage machine' && /\bassist(ed)?\b/i.test(original.n || '');
+      return cleanEx({ ...loadDetails(original), ...(automatic ? { assisted: true } : {}), ...loadDetails(S.loadPrefs?.[e.id]), ...e }, custom);
+    })
   }));
   // A weekday holds routine ids, so each entry is bounded like one.
   const week = {};
@@ -415,6 +427,12 @@ function aggregates(S, workouts, custom = customOf(S)) {
   (S.routines || []).forEach(r => (r.ex || []).forEach(e => planCfg.set(e.id, e)));
   (S.workouts || []).forEach(w => (w.entries || []).forEach(en => {
     if (!en.sets?.some(s => s.done)) return;
+    const pref = S.loadPrefs?.[en.id];
+    const exercise = exOf(en.id, custom);
+    const automatic = exercise?.eq === 'leverage machine' && /\bassist(ed)?\b/i.test(exercise.n || '');
+    const current = planCfg.get(en.id)?.assisted ?? pref?.assisted ?? exercise?.assisted ?? automatic;
+    const logged = en.target?.assisted ?? pref?.legacyAssisted ?? exercise?.legacyAssisted ?? automatic;
+    if (current !== logged) return;
     if (!byEx.has(en.id)) byEx.set(en.id, []);
     byEx.get(en.id).push(readSession(en, planCfg.get(en.id)));
   }));
@@ -495,8 +513,19 @@ function cleanSet(s) {
 }
 const entriesOf = w => list(w.entries).filter(en => en && typeof en === 'object');
 const setsOf = en => list(en.sets).filter(s => s && typeof s === 'object');
+function loadDetails(cfg) {
+  const out = {};
+  if (typeof cfg?.assisted === 'boolean') out.assisted = cfg.assisted;
+  if (['alternating', 'regular', 'paired'].includes(cfg?.loadMode)) out.loadMode = cfg.loadMode;
+  if (['each', 'total'].includes(cfg?.dbLoad)) out.dbLoad = cfg.dbLoad;
+  if (cfg?.sideTargets) out.sideTargets = sideValues(cfg.sideTargets);
+  return out;
+}
+function sideValues(sides) {
+  return Object.fromEntries(['L', 'R'].map(k => [k, { w: num(sides[k]?.w), r: num(sides[k]?.r), done: sides[k]?.done === true }]));
+}
 const targetOf = en => (en.target && typeof en.target === 'object'
-  ? { sets: num(en.target.sets), reps: num(en.target.reps), sec: num(en.target.sec), weight: num(en.target.weight) }
+  ? { ...loadDetails(en.target), sets: num(en.target.sets), reps: num(en.target.reps), sec: num(en.target.sec), weight: num(en.target.weight) }
   : null);
 
 /** One older workout as a summary: what was done, the top set, whether targets were hit. */
@@ -512,13 +541,16 @@ function compactWorkout(w, custom) {
       const done = sets.filter(s => s.done);
       let top = null;
       done.forEach(s => {
-        if (!top || (s.w || 0) * (s.r || 0) + (s.sec || 0) > (top.w || 0) * (top.r || 0) + (top.sec || 0)) top = s;
+        if (en.target?.assisted) {
+          if (s.w > 0 && (!top || s.w < top.w)) top = s;
+        } else if (!top || (s.w || 0) * (s.r || 0) + (s.sec || 0) > (top.w || 0) * (top.r || 0) + (top.sec || 0)) top = s;
       });
       const target = targetOf(en);
       return {
         id: ident(en.id),
         name: nameOf(en.id, custom),
         done: done.length + '/' + sets.length,
+        ...loadDetails(en.target),
         ...(target ? { target: fmtSet({ w: target.weight, r: target.reps, sec: target.sec }) } : {}),
         ...(top ? { top: fmtSet(top) } : {})
       };
@@ -542,6 +574,7 @@ function cleanWorkout(w, custom) {
       // A set's own note rides along like the workout's note above (the app's set menu → Note).
       sets: setsOf(en).slice(0, MAX_SETS_PER_ENTRY).map(s => {
         const o = cleanSet(s);
+        if (s.sides) o.sides = sideValues(s.sides);
         if (typeof s.note === 'string' && s.note.trim()) o.note = s.note.trim().slice(0, SET_NOTE_MAX);
         return o;
       })

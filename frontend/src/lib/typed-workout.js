@@ -1,3 +1,6 @@
+import { detailedLines } from './training-text.js'
+import { codeMatches } from './exercise-codes.js'
+import { todayISO } from './format.ts'
 // A workout typed out the way it sits in a notes app, one exercise per line:
 //
 //   Bench press 60x8, 60x8, 62.5x6
@@ -237,8 +240,14 @@ export function readTypedLine(line) {
 
 /** Every non-empty line of `text` (new lines or ";" between exercises), at most one past the limit. */
 export function readTypedWorkout(text) {
-  return String(text || '').slice(0, TYPED_MAX_CHARS).split(/[\n;]+/).map(s => s.trim()).filter(Boolean)
-    .slice(0, LOG_LIMITS.maxExercises + 1).map(readTypedLine)
+  const raw = String(text || '').slice(0, TYPED_MAX_CHARS)
+  const { groups } = detailedLines(raw, todayISO())
+  return groups.slice(0, LOG_LIMITS.maxExercises + 1).map(g => {
+    if (!g.limbs && !g.loadMode && !g.assisted && !/^#|^\p{L}+\d+\s/u.test(g.name + ' ')) return readTypedLine(g.line)
+    const u = /lb/i.test(g.line) ? 'lb' : /kg|кг/iu.test(g.line) ? 'kg' : null
+    const sets = g.sets.map(r => ({ w: r.weight, reps: r.reps, sides: r.sides, u, min: r.min, sec: r.sec }))
+    return { ...g, sets, words: [], unread: [] }
+  })
 }
 
 const ownOf = (S, id) => (S?.customEx || []).find(c => c?.id === id) || null
@@ -269,6 +278,9 @@ export function matchTypedName(S, name) {
   if (S && typeof S === 'object' && !cache) MATCHES.set(S, cache = new Map())
   if (cache?.has(key)) return cache.get(key)
   const done = r => { cache?.set(key, r); return r }
+  const exact = codeMatches(allExercises(S), name, S?.exAliases)
+  if (exact.length === 1) return done({ id: exact[0].id, options: [] })
+  if (exact.length > 1 || name.startsWith('#')) return done({ id: null, options: exact.map(e => e.id) })
   const mine = aliasMatches(S).get(key)
   if (exists(S, mine)) return done({ id: mine, options: [] })
   const own = (S?.customEx || []).filter(c => c?.id && nameKey(c.n) === key)
@@ -313,7 +325,13 @@ export function typedWorkoutInput(S, lines, { picks = {} } = {}) {
     const key = nameKey(l.name)
     const picked = key && Object.hasOwn(picks, key) && exists(S, picks[key]) ? picks[key] : null
     const hit = picked ? { id: picked, options: [] } : matchTypedName(S, l.name)
-    const row = { name: l.name, line: l.line, id: hit.id, options: hit.options, sets: null, note: (l.words || []).join(' ').slice(0, 280), unread: l.unread || [], problem: null }
+    const defaultLoad = S?.loadPrefs?.[hit.id] || exOf(S, hit.id)
+    const row = { ...l, name: l.name, line: l.line, id: hit.id, options: hit.options, sets: null, note: (l.words || []).join(' ').slice(0, 280), unread: l.unread || [], problem: null }
+    if (row.loadMode == null && defaultLoad?.loadMode) {
+      row.loadMode = defaultLoad.loadMode
+      row.dbLoad = defaultLoad.dbLoad
+    }
+    if (row.assisted == null && typeof defaultLoad?.assisted === 'boolean') row.assisted = defaultLoad.assisted
     const fail = problem => ({ ...row, problem })
     if (i >= LOG_LIMITS.maxExercises || l.sets.length > LOG_LIMITS.maxSets) return fail('limit')
     if (!l.name) return fail('name')
@@ -340,6 +358,7 @@ export function typedWorkoutInput(S, lines, { picks = {} } = {}) {
     if (!timed[0] && l.sets.some(s => s.reps == null)) return fail('reps')
     const sets = l.sets.map(s => {
       const out = timed[0] ? { seconds: hold ? s.reps : s.sec != null ? s.sec : s.min * 60 } : { reps: s.reps }
+      if (s.sides) out.sides = Object.fromEntries(['L', 'R'].map(k => [k, s.sides[k] && { reps: s.sides[k].reps, weight: toUnit(s.sides[k].weight || 0, s.u) }]))
       if (s.w != null) out.weight = toUnit(s.w, s.u)
       if (s.rir != null && !timed[0]) out.rir = s.rir
       else if (s.rpe != null && !timed[0]) out.rpe = s.rpe
@@ -354,7 +373,7 @@ export function typedWorkoutInput(S, lines, { picks = {} } = {}) {
   })
   const ready = rows.length > 0 && rows.every(r => !r.problem)
   const exercises = rows.filter(r => !r.problem).map(r => ({
-    exercise: r.id,
+    exercise: r.id, ...(r.assisted != null ? { assisted: r.assisted } : {}), ...(r.loadMode ? { loadMode: r.loadMode, dbLoad: r.dbLoad } : {}),
     // `bw` is the sheet's to show; the saved set is a weight of 0, as a body-weight set always is.
     sets: r.sets.map(({ bw, ...s }) => s),
     ...(r.note ? { note: r.note } : {}),

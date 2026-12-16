@@ -1,3 +1,4 @@
+import { ExerciseCode } from '../components/TrainingOptions.jsx'
 import { laddersSheet } from '../components/Ladders.jsx'
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useUI } from '../store/useUI.js'
@@ -93,6 +94,7 @@ export default function Library() {
     return <div key={e.id} className="item tap-host">
       <Thumb ex={e} />
       <button type="button" className="grow item-open tap-main" aria-haspopup="dialog" onClick={() => exerciseDetailSheet(e)}><span className={`tt ${exerciseNameClass(e)}`}>{isFav(S, e.id) && <Icon name="starFill" className="fav-star" />}<bdi>{exerciseNameFor(e)}</bdi></span><span className="ss capitalize">{t(MUSCLE_NAME[e.tg] || e.tg || e.bp)} · {t(e.eq)}</span></button>
+      <ExerciseCode id={e.id} />
       {e.pool && <span className="tag">{t('shared')}</span>}
       {best > 0 && <span className="tag acc">{fmtNum(best)}</span>}
       {/* "Not at my gym" (#923): this machine off the active gym's list, with Undo. */}

@@ -1,3 +1,4 @@
+import { registerLoadPreferences } from '../lib/exercises.ts'
 import { create } from 'zustand'
 import { unlink as unlinkNutrition } from '../lib/sister-nutrition.js'
 import { api, setRemoteAuth } from '../lib/api.js'
@@ -57,7 +58,7 @@ const EMPTY_POOL = { rev: 0, items: [], mine: [] }
 const loadPool = () => {
   try {
     const p = JSON.parse(localStorage.getItem(POOL_KEY))
-    return p && Array.isArray(p.items) ? { rev: p.rev || 0, items: p.items, mine: Array.isArray(p.mine) ? p.mine : [] } : EMPTY_POOL
+    return p && Array.isArray(p.items) ? { rev: p.rev || 0, items: p.items, mine: Array.isArray(p.mine) ? p.mine : [], ...(p.art ? { art: p.art } : {}) } : EMPTY_POOL
   } catch { return EMPTY_POOL }
 }
 // The revision of what the Health shortcut delivered (api/healthkit.js) that this device last
@@ -807,6 +808,7 @@ export const useStore = create((set, get) => {
     // custom exercises marked as such (#378): one stored without the flag by an older plan import
     // goes out with it on the next push, without a stamp of its own (healCustomEx).
     S.customEx = healCustomEx(S.customEx)
+    registerLoadPreferences(S.loadPrefs)
     registerCustom(S.customEx)
     registerExerciseAliases(S.exAliases, S.exShownName)
     // A refused write used to take the change with it — Finish looked like it simply did
@@ -1158,6 +1160,7 @@ export const useStore = create((set, get) => {
     seenWid = readWid()
     handedOver = false
     meta.set(S, { base: readStoredSync(), owed: storedOwed() })
+    registerLoadPreferences(S.loadPrefs)
     registerCustom(S.customEx)
     registerExerciseAliases(S.exAliases, S.exShownName)
     set({ S })
@@ -1206,6 +1209,7 @@ export const useStore = create((set, get) => {
     if (sameCopy(merged, theirs)) {
       merged._ts = Math.max(Number(theirs._ts) || 0, Number(mine._ts) || 0)
       meta.set(merged, { base: readStoredSync(), owed: storedOwed() })
+      registerLoadPreferences(merged.loadPrefs)
       registerCustom(merged.customEx)
       registerExerciseAliases(merged.exAliases, merged.exShownName)
       set({ S: merged })
@@ -1652,6 +1656,7 @@ export const useStore = create((set, get) => {
 
   const S0 = loadState()
   S0.customEx = healCustomEx(S0.customEx)
+  registerLoadPreferences(S0.loadPrefs)
   registerCustom(S0.customEx)
   registerExerciseAliases(S0.exAliases, S0.exShownName)
   // Which photos and videos are still waiting for the server, known before the first sign-out
@@ -1679,7 +1684,7 @@ export const useStore = create((set, get) => {
       lastPool = Date.now()
       poolPulling = api('/api/pool')
         .then(r => {
-          if (isCurrent(tok)) setPool({ rev: r.rev || 0, items: Array.isArray(r.items) ? r.items : [], mine: Array.isArray(r.mine) ? r.mine : [] })
+          if (isCurrent(tok)) setPool({ rev: r.rev || 0, items: Array.isArray(r.items) ? r.items : [], mine: Array.isArray(r.mine) ? r.mine : [], ...(r.art ? { art: r.art } : {}) })
         })
         .catch(() => { /* offline or an older server: the cached copy stands */ })
         .finally(() => { if (isCurrent(tok)) poolPulling = null })
@@ -1768,6 +1773,7 @@ export const useStore = create((set, get) => {
       const { real, owesPush } = sandbox
       sandbox = null
       set({ S: real, tourSandbox: false })
+      registerLoadPreferences(real.loadPrefs)
       registerCustom(real.customEx)
       // What waited meanwhile: another tab's save, the server's news, a push owed from before.
       syncFromSaved()

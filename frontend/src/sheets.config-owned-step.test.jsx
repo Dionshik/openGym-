@@ -114,7 +114,11 @@ describe('exercise settings: the Weight stepper over what you own', () => {
     tap(host, 'Weight (kg)', -1)
     expect(shown(host, 'Weight (kg)')).toBe('32')
     // One side at a time holds one bell, so both together is that bell again.
-    act(() => toggle(host, 'Per side').click())
+    act(() => {
+      const choice = host.querySelector('[data-load-mode]')
+      choice.value = 'alternating'
+      choice.dispatchEvent(new Event('change', { bubbles: true }))
+    })
     tap(host, 'Weight (kg)', -1)
     expect(shown(host, 'Weight (kg)')).toBe('20')
     tap(host, 'Weight (kg)', -1)

@@ -125,6 +125,9 @@ export function canonicalPlan(S) {
           weight: mode === 'cardio' ? 0 : (e.weight || 0),
           prog: e.prog || '', inc: e.inc || 0, repsMin: e.repsMin || 0, repsMax: e.repsMax || 0,
           bodyweight: isBw(e), side: isPerSide(e),
+          ...(e.loadMode || e.assisted != null || e.sideTargets || e.plannedSets ? {
+            loadMode: e.loadMode, assisted: e.assisted, sideTargets: e.sideTargets, plannedSets: e.plannedSets
+          } : {}),
           sg: e.sg || ''
         }
       })

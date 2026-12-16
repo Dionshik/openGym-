@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -12,7 +12,7 @@ import {
 import Icon from '../components/Icon.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { SeasonDeco } from '../components/Seasonal.jsx'
-import { Button, Row, Section, Segmented } from '../components/ui.jsx'
+import { Button, Row, Section, Segmented, SearchField } from '../components/ui.jsx'
 import SwipeRow from '../components/SwipeRow.jsx'
 import { copyRoutine, deleteRoutine, restoreRoutine, routineSnapshot } from '../lib/routines.ts'
 import MiniBodyMap from '../components/MiniBodyMap.jsx'
@@ -37,6 +37,10 @@ import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders
 import { isFavRoutine } from '../lib/routine-favs.js'
 import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.jsx'
 import { routineSources } from '../lib/session-routines.js'
+import { startOrPreview } from '../components/StartSheets.jsx'
+import RoutineCard from '../components/RoutineCard.jsx'
+import { findRoutines } from '../lib/routine-search.js'
+import './Plan.css'
 
 // Plan has two views (v1.3.11): Schedule (how you train, and when) and Routines (what you
 // train). The last one you looked at comes back: a per-device convenience, never synced, so it
@@ -189,7 +193,7 @@ export default function Plan() {
   return <div className="narrow plan">
     <div className="hdr">
       <SeasonDeco spot="header-bats" />
-      <div><h1>{t('Plan')}</h1><div className="sub">{mode === 'rotation' ? t('Your routines in a loop') : t('Your weekly routine')}</div></div>
+      <div><h1>{t('Plan')}</h1><div className="sub">{view === 'routines' ? routineCount(S.routines.length) : mode === 'rotation' ? t('Your routines in a loop') : t('Your weekly routine')}</div></div>
       <div className="hdr-actions">
         {showCoach && <Button size="sm" variant="tinted" icon="sparkles" onClick={() => nav('/coach')}>{t('Coach')}</Button>}
         <button className="iconbtn" data-tour="plan-menu" onClick={openMenu} aria-label={t('Plan options')} title={t('Plan options')}><Icon name="share" /></button>
@@ -202,7 +206,7 @@ export default function Plan() {
       <Icon name="calendar" /><span className="grow">{S.programmes?.[S.programme?.id]?.name || t('Programme')}</span><span className="tag acc">{progChip}</span>
     </button>}
     {view === 'routines'
-      ? <Routines S={S} update={update} nav={nav} />
+      ? <Routines key={user?.id || 'guest'} S={S} update={update} nav={nav} />
       : <Schedule S={S} update={update} nav={nav} mode={mode} />}
   </div>
 }
@@ -444,7 +448,7 @@ function Schedule({ S, update, nav, mode }) {
  * (lib/use-list-reorder.js), the way every list in the app moves. A move puts the routine where
  * the one it was dropped on sits in S.routines, so the routines of other folders keep their place.
  */
-function HeldRoutines({ list, className, data, update, children }) {
+function HeldRoutines({ list, filtered, className, data, update, children }) {
   const ids = list.map(r => r.id)
   const r = useListReorder(list.length, (from, to) => update(s => {
     const a = s.routines.findIndex(x => x.id === ids[from]), b = s.routines.findIndex(x => x.id === ids[to])
@@ -453,7 +457,7 @@ function HeldRoutines({ list, className, data, update, children }) {
     s.routines.splice(b, 0, m)
   }))
   return <div className={className} ref={r.listRef} {...data}>{list.map((x, i) =>
-    <div key={x.id} data-reorder-row data-reorder-key={x.id} style={r.rowStyle(i)} {...r.press(i)}>{children(x, () => !r.lifted())}</div>)}</div>
+    <div key={x.id} data-reorder-row data-reorder-key={x.id} style={r.rowStyle(i)} {...(!filtered && r.press(i))}>{children(x, () => !r.lifted())}</div>)}</div>
 }
 
 /** One folder's routines in Edit: the minus deletes, the handle moves it inside its folder. */
@@ -478,6 +482,8 @@ function EditRoutines({ list, update, sub, remove, folder }) {
 function Routines({ S, update, nav }) {
   const [edit, setEdit] = useState(false)
   const [flash, setFlash] = useState(null)
+  const [query, setQuery] = useState('')
+  const [expanded, setExpanded] = useState(null)
   // Which folders are open on this device (lib/routine-folders.js), keyed by lower-case name.
   const [openFolders, setOpenFolders] = useState({})
   const toggleFolder = (f, open) => { setFolderOpen(f, open); setOpenFolders(o => ({ ...o, [f.toLowerCase()]: open })) }
@@ -514,14 +520,28 @@ function Routines({ S, update, nav }) {
   // A routine a trainer assigned or changed says who (docs/TRAINERS.md, `_by`).
   const sub = r => [exCount(r.ex.length), daysOf(r.id).join(', '), r._by?.kind === 'trainer' && r._by.name ? t('from {0}', r._by.name) : null].filter(Boolean).join(' · ')
 
+  // Search also sees folded folders. Never persist search visibility as a folder preference
+  // or move rows relative to a filtered subset of their actual siblings.
+  const filtering = !edit && !!query.trim()
+  const visible = filtering ? findRoutines(routines, query, S.exAliases) : routines
+  const fromHistory = useMemo(() => routineSources(S.workouts, 1).length > 0, [S.workouts])
+  const favourites = visible.filter(isFavRoutine)
   return <>
-    <div className="row between plan-sec-h plan-routines-bar">
-      {routines.length > 0
-        ? <button className="plan-textbtn" aria-pressed={edit} onClick={() => setEdit(e => !e)}>{edit ? t('Done') : t('Edit')}</button>
-        : <span />}
-      <Button size="sm" variant="tinted" icon="plus" data-tour="plan-new" onClick={addRoutine}>{t('New routine')}</Button>
+    <div className="plan-routines-bar">
+      {!edit && <div className="routine-create">
+        <Button size="sm" variant="primary" icon="plus" data-tour="plan-new" onClick={addRoutine}>{t('New routine')}</Button>
+        {fromHistory && <Button size="sm" variant="tinted" icon="history" onClick={() => routineFromWorkoutSheet(id => nav('/plan/r/' + id))}>{t('From history')}</Button>}
+      </div>}
+      {routines.length > 0 && <div className="routine-tools">
+        {edit ? <strong>{routineCount(routines.length)}</strong> :
+          <SearchField value={query} onChange={e => setQuery(e.target.value)} onClear={() => setQuery('')}
+            placeholder={t('Routine or exercise')} aria-label={t('Routine or exercise')} enterKeyHint="search" />}
+        <button className="plan-textbtn" aria-pressed={edit} onClick={() => setEdit(e => !e)}>{edit ? t('Done') : <><Icon name="pencil" /><span>{t('Edit')}</span></>}</button>
+      </div>}
+      {S.active && !edit && <Button icon="play" variant="tinted" onClick={() => nav('/workout')}>{t('Resume workout')}</Button>}
     </div>
     {routines.length ? <>
+      {filtering && <div className="routine-found" role="status">{visible.length ? routineCount(visible.length) : t('No match')}</div>}
       {edit
         // Edit keeps the folders (#1534): each one under its header, open and not folding while
         // you edit, a drag moving a routine within its folder as the hold does outside Edit.
@@ -538,17 +558,15 @@ function Routines({ S, update, nav }) {
         })
         // Starred routines first, under Favourites (#327, lib/routine-favs.js): out of their
         // folder while starred, so each routine shows once. Edit still orders S.routines itself.
-        : [...(routines.some(isFavRoutine) ? [{ folder: '', fav: true, routines: routines.filter(isFavRoutine) }] : []),
-          ...groupRoutines(routines.filter(r => !isFavRoutine(r)))].map(g => {
+        : [...(favourites.length ? [{ folder: '', fav: true, routines: favourites }] : []),
+          ...groupRoutines(visible.filter(r => !isFavRoutine(r)))].map(g => {
           if (!g.routines.length) return null
-          const open = !g.folder || (openFolders[g.folder.toLowerCase()] ?? folderOpen(g.folder))
-          const list = open && <HeldRoutines key={'l' + (g.fav ? '*' : g.folder)} list={g.routines} update={update} className="list routine-list plan-routines"
+          const open = filtering || !g.folder || (openFolders[g.folder.toLowerCase()] ?? folderOpen(g.folder))
+          const list = open && <HeldRoutines filtered={filtering} key={g.fav ? 'favourite-list' : 'l' + g.folder} list={g.routines} update={update} className="list routine-list plan-routines"
             data={{ 'data-folder': g.folder || undefined, 'data-favs': g.fav || undefined }}>{(r, canSwipe) => {
-          const row = <div className="item plan-routine" {...tappable(() => nav('/plan/r/' + r.id))}>
-            <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
-            <div className="grow"><div className="tt">{isFavRoutine(r) && <Icon name="starFill" className="fav-star" />}{r.name}</div><div className="ss">{sub(r)}</div></div>
-            <MiniBodyMap routines={[r]} body={S.body} />
-            <Icon name="chevronRight" className="chev" /></div>
+          const row = <RoutineCard S={S} routine={r} subtitle={sub(r)} update={update}
+            open={expanded === r.id} onToggle={() => setExpanded(id => id === r.id ? null : r.id)}
+            onEdit={() => nav('/plan/r/' + r.id)} onStart={() => startOrPreview([r.id])} />
           // Swipe (v1.3.11, Settings → Swipe actions): toward the start deletes with an Undo,
           // toward the end duplicates. Edit's minus and the routine's own page stay the way in
           // for a keyboard and a screen reader.
@@ -562,17 +580,21 @@ function Routines({ S, update, nav }) {
             <h4 className="sec plan-favs-h"><Icon name="starFill" className="fav-star" />{t('Favourites')}</h4>
             {list}
           </div>
-          if (!g.folder) return list
+          if (!g.folder) return favourites.length ? <div key="other">
+            <h4 className="sec routine-others">{t('Other routines')}</h4>
+            {list}
+          </div> : list
           // A folder's header folds its routines away; where it was left is remembered here.
           return <div key={'f' + g.folder} className="plan-folder-sect">
+            {filtering ? <h4 className="plan-folder"><Icon name="folder" /><span className="grow">{g.folder}</span></h4> :
             <button type="button" className="plan-folder" aria-expanded={open} onClick={() => toggleFolder(g.folder, !open)}>
               <Icon name="folder" /><span className="grow">{g.folder}</span><span className="n">{g.routines.length}</span>
               <Icon name="chevronRight" className="chev" />
-            </button>
+            </button>}
             {list}
           </div>
         })}
-      <p className="sect-f">{edit ? t('Drag to reorder. Tap the minus to delete.') : t('Tap a routine to edit it, or hold it to move it. Delete is behind Edit.')}</p>
+      {!filtering && <p className="sect-f">{edit ? t('Drag to reorder. Tap the minus to delete.') : t('Tap a routine to edit it, or hold it to move it. Delete is behind Edit.')}</p>}
     </> : <>
       <EmptyState icon="clipboard" title={t('No routines yet.')} text={t('Make one, or grab the starter plan to get going.')}>
         <Button variant="tinted" icon="clipboard" onClick={starterPlanSheet}>{t('Load starter plan')}</Button>

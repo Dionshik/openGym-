@@ -1,3 +1,8 @@
+import { Technique } from './components/Technique.jsx'
+import { ExerciseCode, ExerciseOptions, LoadControls, SavePlan, SideHistory, TemplateEditor, VariantFields } from './components/TrainingOptions.jsx'
+import { namedVariant, loadFields } from './lib/training-targets.js'
+import { trainingConfig } from './lib/session-start.js'
+import { loggedAssisted } from './lib/exercises.ts'
 import { tempoSheet } from './components/Tempo.jsx'
 import { useCircuit } from './store/useCircuit.js'
 import { CircuitResults } from './components/CircuitCard.jsx'
@@ -115,7 +120,7 @@ import { refillAfter, restartOnRedo } from './lib/rotation.js'
 import { isWarmupRow, hasCompletedWork, isSideSet } from './lib/workout-model.ts'
 import { ownExerciseRest } from './lib/supersetFlow.js'
 import { entryTimes } from './lib/exercise-time.js'
-import { saveSessionAsRoutine, routineFromSession, routineAdditions, addToRoutine, slotFromEntry } from './lib/session-routines.js'
+import { routineFromSession, routineAdditions, addToRoutine, slotFromEntry } from './lib/session-routines.js'
 import { routineOffers, applyRoutineOffer, offersMoreThanAdditions } from './lib/routine-update.ts'
 import { shareRoutineSheet } from './components/RoutineShare.jsx'
 import { youtubeSearchUrl } from './lib/youtube.js'
@@ -1666,6 +1671,20 @@ function ExerciseDetail({ ex, close }) {
       <FavButton id={ex.id} />
     </div>
     <Media ex={ex} />
+    {!ex.missing && <Technique ex={ex} />}
+    {!ex.missing && <ExerciseOptions ex={ex} onPick={e => { close(); exerciseDetailSheet(e) }} onVariant={() => {
+      const copy = exerciseCopy(st, ex, exerciseNameText(ex))
+      const [first, ...others] = muscleGroupsOf(ex)
+      const personal = st.exMedia?.[ex.id]
+      const draft = { ...copy, ...loadFields(st.loadPrefs?.[ex.id] || ex),
+        ...(personal?.m && personal.show !== 'stock' ? { media: personal.m, mediaSource: personal.mediaSource } : {}),
+        ...(personal?.mediaFrom || ex.mediaFrom ? { mediaFrom: personal?.mediaFrom || ex.mediaFrom } : {}),
+        parentId: ex.parentId || ex.id,
+        n: exerciseNameText(ex), desc: ex.desc || descFor(ex) || '', primaries: ex.primaries || (first ? [first] : []),
+        secondaries: ex.secondaries || others }
+      close()
+      customExSheet(null, exerciseDetailSheet, draft)
+    }} />}
     <div className="row" style={{ gap: 6, flexWrap: 'wrap', margin: '10px 0' }}>
       {detailTags(ex).map(tg => {
         if (tg.other) {
@@ -1712,7 +1731,7 @@ function ExerciseDetail({ ex, close }) {
     </>}
     {/* The exercise's own default meaning of its weight (S.dbLoad), stamped like the loading
         above. A routine can still pick its own on the exercise's settings. */}
-    {isBellEx(ex) && <>
+    {isBellEx(ex) && st.loadPrefs?.[ex.id]?.loadMode !== 'paired' && <>
       <h4 className="sec">{t('Weight means')}</h4>
       <DbLoadPicker ex={ex} value={dbLoadFor(st, ex.id)}
         onChange={v => update(s => { s.dbLoad = withDbLoad(s.dbLoad, ex.id, v) })} />
@@ -1780,7 +1799,7 @@ function ExerciseHistory({ exId }) {
   const placeOn = places.some(p => p.key === place) ? place : ''
   const st = useMemo(() => onlyPlace(full, exId, placeOn), [full, exId, placeOn])
   const ex = exOr(exId)
-  const h = useMemo(() => exerciseHistory(st, exId), [st.workouts, exId, st.volumeWarmups])
+  const h = useMemo(() => exerciseHistory(st, exId), [st.workouts, exId, st.volumeWarmups, st.loadPrefs])
   const [curve, setCurve] = useState('top')
   // Against body weight, as in Stats: the estimated 1RM (body weight included for bodyweight and
   // assisted work) as a % of the body weight then. Only for rep work, and only once two sessions
@@ -1845,6 +1864,7 @@ function ExerciseHistory({ exId }) {
       {t('Best:')} <b className="accent">{onRel ? fmtNum(relBest) + ' % BW' : fmtNum(onE1 ? e1Best : h.best) + ' ' + (onE1 ? st.unit : unit)}</b>
     </div>
     {onRel && <div className="small dim">{relTop ? t('Heaviest set as a share of body weight, per workout') : t('Estimated 1RM as a share of body weight, per workout')}</div>}
+    <SideHistory S={st} id={exId} />
     {repTable.length > 0 && <RepRecords rows={repTable} unit={st.unit} assisted={isAssisted(exId)} />}
     <FormVideosSection exId={exId} />
     <h4 className="sec">{h.sessions.length < h.total ? t('Last {0} sessions', h.sessions.length) : t('Sessions')}</h4>
@@ -1955,7 +1975,8 @@ function CustomExForm({ existing, prefill, onDone, close, copy = false, onSubmit
   const onNameFocus = useSheetKeyboard(nameRef)
   const draft = prefill && typeof prefill === 'object' ? prefill : { n: prefill || '' }
   const [n, setN] = useState(existing ? existing.n : (draft.n || ''))
-  const [aliases, setAliases] = useState(() => normalizeAliases(existing?.aliases).join(', '))
+  const [options, setOptions] = useState(() => ({ ...namedVariant(existing || draft), ...loadFields(existing || draft), mediaFrom: (existing || draft).mediaFrom, mediaSource: (existing || draft).mediaSource }))
+  const [aliases, setAliases] = useState(() => normalizeAliases(existing?.aliases || draft.aliases).join(', '))
   const [aliasesOpen, setAliasesOpen] = useState(false)
   const [bp, setBp] = useState(existing ? existing.bp : (draft.bp || ''))
   const [eq, setEq] = useState(existing ? (existing.eq || '') : (draft.eq || ''))
@@ -1964,7 +1985,7 @@ function CustomExForm({ existing, prefill, onDone, close, copy = false, onSubmit
   const knownKitList = knownKit(useStore.getState().S)
   const storedEq = existing && typeof existing.eq === 'string' && existing.eq && !ALL_EQUIPMENT.includes(existing.eq) ? existing.eq : null
   const [desc, setDesc] = useState(existing ? (existing.desc || '') : (draft.desc || ''))
-  const [media, setMedia] = useState(() => mediaOf(existing))
+  const [media, setMedia] = useState(() => mediaOf(existing || draft))
   // Whether this form changed the media at all. An edit that did not touch it writes back what the
   // exercise had, byte for byte: a ref from a newer version of the app (a codec or type this one
   // does not know) reads as nothing here, and re-normalizing it on a rename would delete it on
@@ -2005,7 +2026,9 @@ function CustomExForm({ existing, prefill, onDone, close, copy = false, onSubmit
   }
   const toggleSecondary = value => setSecondaries(current => current.includes(value) ? current.filter(m => m !== value) : [...current, value])
   const save = () => {
-    const name = n.trim()
+    const details = Object.values(options.variant || {}).map(s => s.trim()).filter(Boolean)
+    const name = (!existing && options.parentId && n === draft.n && details.length
+      ? [n.split(' (')[0], ...details].join(' · ') : n.trim()).slice(0, 80)
     if (!name) { toast(t('Give it a name')); return }
     if (!bp) { toast(t('Pick a body part')); return }
     if (!eq) { toast(t('Pick equipment')); return }
@@ -2034,11 +2057,19 @@ function CustomExForm({ existing, prefill, onDone, close, copy = false, onSubmit
     const tg = (existing && prim.includes(existing.tg)) ? existing.tg : (primaryTaps.find(m => prim.includes(m)) || prim[0] || '')
     if (onSubmit) {
       close()
-      onSubmit({ id: existing.id, n: name, bp, desc: d, tg, sm, muscleGroups: groups, primaries: prim, secondaries: sm, eq })
+      onSubmit({ ...namedVariant(options), ...loadFields(options), id: existing.id, n: name, bp, desc: d, tg, sm, muscleGroups: groups, primaries: prim, secondaries: sm, eq })
       return
     }
     let id = existing && existing.id
     const extra = c => {
+      const legacyAssisted = existing && loggedAssisted({ id: c.id })
+      for (const k of ['assisted', 'loadMode', 'side', 'sideTargets', 'dbLoad', 'variant', 'parentId', 'mediaFrom']) delete c[k]
+      Object.assign(c, namedVariant(options), loadFields(options))
+      if (options.mediaFrom) c.mediaFrom = options.mediaFrom
+      if (options.mediaSource?.hash && options.mediaSource.hash === media?.hash) c.mediaSource = options.mediaSource
+      else delete c.mediaSource
+      if (existing && legacyAssisted != null && typeof existing.legacyAssisted !== 'boolean') c.legacyAssisted = legacyAssisted
+      if (!existing && draft.media && !mediaTouched) c.media = draft.media
       c.aliases = normalizeAliases(aliases)
       if (kit.length) c.kit = kit; else delete c.kit
       if (!keepMedia) { if (ref) c.media = ref; else delete c.media }
@@ -2065,6 +2096,8 @@ function CustomExForm({ existing, prefill, onDone, close, copy = false, onSubmit
     <h3>{title || (copy ? t('New copy') : existing ? t('Edit custom exercise') : t('Create your own exercise'))}</h3>
     <div className="muted small" style={{ marginBottom: 12 }}>{t('Name it and pick a body part. It works just like any other exercise.')}</div>
     <input ref={nameRef} className="input" data-tour="cx-name" placeholder={t('Exercise name')} maxLength={80} value={n} onFocus={onNameFocus} onChange={e => setN(e.target.value)} />
+    <VariantFields value={options} name={n} change={setOptions} onPick={ex => { close(); exerciseDetailSheet(ex) }} />
+    {bp !== 'cardio' && <LoadControls value={options} change={setOptions} />}
     {aliasesOpen ? <ExerciseAliasesField value={aliases} onChange={setAliases} autoFocus />
       : <div><ExerciseAliasesLink names={normalizeAliases(aliases)} onOpen={() => setAliasesOpen(true)} /></div>}
     <div className="chips" data-tour="cx-bp" style={{ margin: '12px 0' }}>
@@ -2091,6 +2124,10 @@ function CustomExForm({ existing, prefill, onDone, close, copy = false, onSubmit
     {bp === 'cardio' && <div className="small dim row" style={{ marginBottom: 10, gap: 5 }}><Icon name="figureRun" style={{ fontSize: 'var(--fs-footnote)' }} />{t('Cardio exercises log time + speed instead of weight × reps.')}</div>}
     <textarea className="input" rows={4} maxLength={1000} placeholder={t('Description (optional): setup, cues, anything you want to remember')}
       style={{ margin: '4px 0 14px' }} value={desc} onChange={e => setDesc(e.target.value)} />
+    {!onSubmit && <Technique ex={{ ...options, id: existing?.id, n, eq, bp, desc, primaries }} onSelect={choice => {
+      setOptions(prev => ({ ...prev, mediaFrom: choice.mediaFrom, mediaSource: choice.mediaSource }))
+      onMedia({ media: choice.media })
+    }} />}
     {!onSubmit && <div data-tour="cx-media"><CustomMediaField media={media} url={url} onChange={onMedia} /></div>}
     <div style={{ height: 14 }} />
     <Button variant="primary" data-tour="cx-save" onClick={save}>{existing ? t('Save') : t('Create exercise')}</Button>
@@ -2261,7 +2298,7 @@ function ExercisePicker({ onPick, title, close, like, actionIcon, backups, askCo
     : []
   // The name opens the config sheet, stretched over the row; the quick add is its sibling (card dismiss pass).
   const pickRow = e => <div key={e.id} className="item tap-host">
-        <Thumb ex={e} /><button type="button" className="grow item-open tap-main" onClick={() => onPick(e)}><span className={`tt ${exerciseNameClass(e)}`}>{isFav(st, e.id) && <Icon name="starFill" className="fav-star" />}{exerciseNameFor(e)}</span><span className="ss capitalize">{t(MUSCLE_NAME[e.tg] || e.tg || e.bp)} · {t(e.eq)}</span></button>
+        <Thumb ex={e} /><ExerciseCode id={e.id} /><button type="button" className="grow item-open tap-main" onClick={() => onPick(e)}><span className={`tt ${exerciseNameClass(e)}`}>{isFav(st, e.id) && <Icon name="starFill" className="fav-star" />}{exerciseNameFor(e)}</span><span className="ss capitalize">{t(MUSCLE_NAME[e.tg] || e.tg || e.bp)} · {t(e.eq)}</span></button>
         {/* Accent tag = already in a routine/log ("Chosen"); the yellow star by the name = favourite. */}
         {e.pool && <span className="tag">{t('shared')}</span>}
         {usage[e.id] && <span className="tag acc"><Icon name="starFill" /></span>}
@@ -2876,10 +2913,10 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
   const seed = viewTarget(live, ex.id, seedStored)
   const cardioEx = isCardio(ex.id) || modeOf({ ...seed, id: ex.id }) === 'cardio'
   const [c, setDraft] = useState(() => {
-    const cfg = { ...seed }
+    const cfg = trainingConfig(st, { ...seed, id: ex.id })
     // A session's target carries the meaning of its dumbbell weight as a stamp (lib/dumbbells.js);
     // one that only repeats the exercise's own default is not the slot's choice, so it is not kept.
-    if (cfg.dbLoad != null && dbLoadOf(cfg.dbLoad) === dbLoadFor(st, ex.id)) delete cfg.dbLoad
+    if (cfg.loadMode !== 'paired' && cfg.dbLoad != null && dbLoadOf(cfg.dbLoad) === dbLoadFor(st, ex.id)) delete cfg.dbLoad
     return climbsRange(policyFor({ ...cfg, id: ex.id }, routine, modeOf({ ...cfg, id: ex.id }), profileRule(st)))
       ? { ...cfg, ...normalizeRepRange(cfg.reps, cfg.repsMin, isPerSide(cfg) ? 2 : 1) }
       : cfg
@@ -3031,7 +3068,11 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     // switching to Time too — a timed hold has no rep count to split — but "per side" does not
     // have to mean splitting: for a hold it means doing the whole thing once per side, so the
     // flag now survives the switch and buildWorkSets doubles the planned sets instead.
-    const flags = {}
+    const flags = mode === 'reps' ? loadFields(c) : {}
+    if (c.plannedSets?.length && mode === modeOf(seed)) {
+      flags.plannedSets = c.plannedSets
+      if (!c.prog) flags.prog = 'off'
+    }
     if (bw !== isBodyweightEq(ex.id)) flags.bodyweight = bw
     // Free text, e.g. a pyramid's per-set loading ("bar only, +1 plate/side each set") — the
     // sets/reps/weight fields are one flat target and have no room for that on their own.
@@ -3080,7 +3121,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     // The treadmill's grade, only when it has one, so a flat slot keeps the shape it had.
     const incline = clampIncline(c.incline)
     const level = clampLevel(c.level)
-    if (cardio) saveAs({ sets, min: Math.max(1, Math.round(c.min) || 20), speed: Math.max(0, c.speed || 8), ...(incline > 0 ? { incline } : {}), ...(level > 0 ? { level } : {}), ...withNote, ...withRest, ...withNext, ...withSubs })
+    if (cardio) saveAs({ ...flags, ...(c.plannedSets?.length ? { plannedSets: c.plannedSets, prog: 'off' } : {}), sets, min: Math.max(1, Math.round(c.min) || 20), speed: Math.max(0, c.speed || 8), ...(incline > 0 ? { incline } : {}), ...(level > 0 ? { level } : {}), ...withNote, ...withRest, ...withNext, ...withSubs })
     else if (mode === 'distance') saveAs({ sets, mode: 'distance', m: Math.max(1, Math.round(c.m) || 20), weight: Math.max(0, c.weight || 0), ...flags, ...withNote, ...withWarmups, ...withRest, ...withSetRests, ...withMeant, ...withFailure, ...withSubs })
     else if (mode === 'time') saveAs({ sets, mode: 'time', sec: Math.max(1, Math.round(c.sec) || 45), weight: Math.max(0, c.weight || 0), ...flags, ...(perSide ? { side: true } : {}), ...prog, ...withNote, ...withWarmups, ...withRest, ...withSetRests, ...withMeant, ...withFailure, ...withSubs })
     else {
@@ -3088,7 +3129,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
       // otherwise plan seven reps on one side and eight on the other, every session.
       const typed = Math.max(1, Math.round(c.reps) || 10)
       const stride = perSide ? 2 : 1
-      let reps = perSide ? Math.ceil(typed / stride) * stride : typed
+      let reps = perSide && !c.sideTargets ? Math.ceil(typed / stride) * stride : typed
       let range = null
       if (ranged) {
         range = normalizeRepRange(reps, c.repsMin, stride)
@@ -3195,10 +3236,10 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
             "Sets" has nothing left to mean and only invites a mismatch. */}
         {c.intensifier?.type !== 'restpause' && !pyramid && !cycleSets &&
           <Stepper label={triple ? t('Sets from') : t('Sets')} value={c.sets} step={1} min={1} max={PLAN_MAX_SETS} decimal={false} onChange={v => setC(x => ({ ...x, sets: v }))} />}
-        {!ranged && !pyramid && !cycleSets && <Stepper label={t('Reps')} value={c.reps} step={perSide ? 2 : 1} max={PLAN_MAX_REPS} decimal={false} onChange={v => setC(x => ({ ...x, reps: v }))} />}
+        {!c.sideTargets && !ranged && !pyramid && !cycleSets && <Stepper label={t('Reps')} value={c.reps} step={perSide ? 2 : 1} max={PLAN_MAX_REPS} decimal={false} onChange={v => setC(x => ({ ...x, reps: v }))} />}
         {/* On bodyweight work the weight stepper is the click #32 is about, so it is not here
             until there is a belt to describe — see the added-weight row below. */}
-        {!bw && !pyramid && !tmLoads && <Stepper label={t('Weight ({0})', st.unit)} value={c.weight} {...loadStepper} onChange={v => setC(x => ({ ...x, weight: v }))} />}
+        {!c.sideTargets && !bw && !pyramid && !tmLoads && <Stepper label={t('Weight ({0})', st.unit)} value={c.weight} {...loadStepper} onChange={v => setC(x => ({ ...x, weight: v }))} />}
       </>}
     </div>
     {cycleSets && <div className="small dim" style={{ marginTop: -10, marginBottom: 18 }} data-cycle-sets>{t('Sets and reps come from the week of the cycle.')}</div>}
@@ -3386,7 +3427,15 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
         subtitle={bw ? (mode === 'time' ? t('No weight to enter. Just time the hold.') : t('No weight to enter. Just log the reps.')) : t('Ask for a weight on every set.')}>
         <Switch checked={bw} onChange={v => setC(x => ({ ...x, bodyweight: v, weight: v ? 0 : x.weight }))} />
       </Row>
-      {mode !== 'cardio' && mode !== 'distance' && <Row icon="sides" iconTint="var(--blue)" title={t('Per side')}
+      {mode === 'reps' && <LoadControls value={c} change={next => {
+        if (next.assisted || next.loadMode === 'paired') next.bodyweight = false
+        setC(next)
+      }} unit={st.unit} targets />}
+      {c.plannedSets?.length > 0 && <details className="training-details"><summary>{t('Saved sets')}</summary>
+        <TemplateEditor cfg={c} unit={st.unit} onChange={setC} />
+        <Button onClick={() => setC(x => ({ ...x, plannedSets: undefined }))}>{t('Use regular targets')}</Button>
+      </details>}
+      {mode === 'time' && <Row icon="sides" iconTint="var(--blue)" title={t('Per side')}
         subtitle={mode === 'time'
           ? (perSide
             ? tn('{0} set becomes {1}: one on each side, {2}s held every time.', '{0} sets become {1}: one on each side, {2}s held every time.', c.sets || 0, (c.sets || 0) * 2, c.sec || 0)
@@ -3552,7 +3601,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     </>}
     {/* What a dumbbell weight means, for this routine's slot (cfg.dbLoad). Picking what the
         exercise already means drops the key, so the slot follows the exercise's default again. */}
-    {isBellEx(ex) && !bw && mode !== 'cardio' && <>
+    {isBellEx(ex) && c.loadMode !== 'paired' && !bw && mode !== 'cardio' && <>
       <h4 className="sec">{t('Weight means')}</h4>
       <DbLoadPicker ex={ex} cfg={c} value={dbLoadFor(st, { ...c, id: ex.id })}
         onChange={v => setC(x => ({ ...x, dbLoad: v === dbLoadFor(st, ex.id) ? undefined : v }))} />
@@ -4192,18 +4241,7 @@ function WorkoutDetail({ w, close, again }) {
     saveNote()
     initial.current = latest.current.trim().slice(0, NOTE_MAX)
   }
-  const saveAsRoutine = () => confirmSheet({
-    title: t('Save as routine?'),
-    message: t('Create an independent routine from these exercise targets. Your workout history is kept.'),
-    confirmText: t('Save'),
-    onConfirm: () => {
-      let id
-      try { update(s => { id = saveSessionAsRoutine(s, w, w.name) }) }
-      catch (e) { toast(t(e.message)); return }
-      close()
-      nav('/plan/r/' + id)
-    }
-  })
+  const saveAsRoutine = () => savePlanSheet(w, close)
   // "Do the workout I just did": the session as a routine (the one Save as routine makes, never
   // saved here) behind a link (components/RoutineShare.jsx).
   const shareWithFriend = () => {
@@ -4247,6 +4285,7 @@ function WorkoutDetail({ w, close, again }) {
   const kcal = workoutKcal(st, w)
   return <>
     <h3>{w.name}</h3>
+    <Button icon="plus" onClick={() => { flushNote(); savePlanSheet(w, close) }}>{t('Save to plan')}</Button>
     {/* The estimated active energy (lib/active-energy.js, #1368): the number Apple Health and Health
         Connect get, marked as an estimate with ≈ since no watch measured it. The body weight it used
         follows in brackets unless it is the workout's own, which the line already shows. */}
@@ -5291,6 +5330,13 @@ function UpdateRoutine({ offers }) {
   </div>
 }
 
+export function savePlanSheet(w, parentClose) {
+  ui().openSheet(close => <SavePlan workout={w} close={close} onSaved={id => {
+    parentClose?.()
+    nav('/plan/r/' + id)
+  }} />)
+}
+
 function FinishSummary({ w, prs, e1prs = [], additions = [], offers = [], close }) {
   const st = useStore(s => s.S)
   const trained = loadOfWorkouts([w])
@@ -5323,6 +5369,7 @@ function FinishSummary({ w, prs, e1prs = [], additions = [], offers = [], close 
     <h4 className="sec" style={{ textAlign: 'start' }}>{t('What you just trained')}</h4>
     <BodyMap load={trained} body={st.body} hits={rankOf(trained).worked} />
     <div style={{ height: 14 }} />
+    <Button icon="plus" onClick={() => savePlanSheet(w, close)}>{t('Save to plan')}</Button>
     <LastAndNext st={st} w={w} />
     <CardioDone st={st} w={w} />
     <UpdateRoutine offers={offers} />
@@ -5420,7 +5467,7 @@ function doFinishWorkout({ end: endAt, auto, kcal } = {}) {
     } else {
       w.entries.forEach(e => {
         const mx = bestWeightForEntry(e)
-        if (mx > 0 && beatsWeight(e.id, mx, (s.exWeights[e.id] || {}).w || 0)) s.exWeights[e.id] = { w: mx, d: w.d }
+        if (mx > 0 && beatsWeight({ assisted: loggedAssisted(e) }, mx, (s.exWeights[e.id] || {}).w || 0)) s.exWeights[e.id] = { w: mx, d: w.d }
       })
       s.workouts.push(w)
     }

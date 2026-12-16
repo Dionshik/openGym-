@@ -9,7 +9,7 @@
 // existed) so the date arithmetic and the badge surgery are testable without the UI.
 import { insertChronological, backfillStart } from './backfill.js'
 import { bestWeightForEntry } from './history.ts'
-import { beatsWeight } from './exercises.ts'
+import { beatsWeight, loggedAssisted } from './exercises.ts'
 import { stampWorkout } from './sync-merge.ts'
 import { deviceZone } from './finish-workout.ts'
 import type { ISODate, Millis, Workout } from '../types/model.ts'
@@ -78,8 +78,10 @@ export function rebuildPrHistory(workouts: Workout[], exerciseIds: Iterable<stri
       // written, so a session that cannot gain one still raises the bar for the next. "Leads"
       // is the finish sheet's own test (beatsWeight): on an assistance machine the record is the
       // least help, so there a lighter load leads (issue #232).
-      const leads = beatsWeight(e.id, top, best.get(e.id) || 0)
-      if (leads) best.set(e.id, top)
+      const assisted = loggedAssisted(e)
+      const key = e.id + (assisted ? ':help' : ':load')
+      const leads = beatsWeight({ assisted }, top, best.get(key) || 0)
+      if (leads) best.set(key, top)
       if (leads && (w === moved || had.includes(e.id))) kept.push(e.id)
     }
     if (!trains) return w

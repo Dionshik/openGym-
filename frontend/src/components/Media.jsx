@@ -1,3 +1,5 @@
+import { ArtPicture, Source } from './Technique.jsx'
+import { builtinById } from '../lib/exercises.ts'
 import { useEffect, useRef, useState } from 'react'
 import { imgSrc, gifSrc, img2Src, isVideoSrc, isCustomEx, figureOf, mediaSourceOf } from '../lib/exercises.ts'
 import { MOBILE } from '../lib/mobile.js'
@@ -35,13 +37,19 @@ export default function Media(p) {
   // Yours or the animation, whichever the exercise shows first, with a switch on the picture.
   const flip = own && p.ex?.gif ? <OwnMediaFlip exId={p.ex.id} showing={own.show} /> : null
   // A custom copy of a catalogue exercise (lib/exercise-copy.ts) shows that exercise's animation.
-  const borrowed = custom ? mediaSourceOf(p.ex) : null
+  const personal = useStore(s => s.S.exMedia?.[p.ex?.id])
+  const shared = useStore(s => s.pool?.art?.[p.ex?.id])
+  const borrowed = ((personal?.mediaFrom || (p.ex?.pool && p.ex.mediaFrom)) && builtinById(personal?.mediaFrom || p.ex.mediaFrom)) || (custom ? mediaSourceOf(p.ex) : null)
+  if (shared && !own && !personal?.mediaFrom && !p.ex?.media) {
+    return p.minimizable && size === 'off' ? null : <ArtPicture item={shared} name={exerciseNameText(p.ex)} />
+  }
   return <>
     {borrowed ? <BuiltinMedia {...p} ex={borrowed} sayAs={p.sayAs || exerciseNameText(p.ex)} />
       : custom ? <CustomMedia {...p} />
       : own && (own.show === 'own' || !p.ex?.gif)
         ? <div className="own-wrap"><CustomMedia {...p} ex={{ ...p.ex, custom: true, media: own.m, url: undefined }} />{flip}</div>
         : own ? <div className="own-wrap"><BuiltinMedia {...p} />{flip}</div> : <BuiltinMedia {...p} />}
+    {(p.ex?.mediaSource || personal?.mediaSource) && <Source source={p.ex.mediaSource || personal.mediaSource} />}
     {(!p.minimizable || size !== 'off') && links.map(url => <LinkCard key={url} url={url} compact={p.compact} mini={p.minimizable && size === 'mini'} />)}
   </>
 }
@@ -258,6 +266,11 @@ export function autoplayClip(el) {
 // that re-renders does not ask again; a new exercise in the same slot tries its own.
 export function Thumb(p) {
   const own = useOwnMedia(p.ex)
+  const shared = useStore(s => s.pool?.art?.[p.ex?.id])
+  const personal = useStore(s => s.S.exMedia?.[p.ex?.id])
+  const alternate = ((personal?.mediaFrom || (p.ex?.pool && p.ex.mediaFrom)) && builtinById(personal?.mediaFrom || p.ex.mediaFrom))
+  if (alternate) return <BuiltinThumb ex={alternate} />
+  if (shared && !own && !p.ex?.media) return <ArtPicture thumb item={shared} />
   if (own && own.show === 'own') return <CustomThumb ex={{ custom: true, media: own.m }} />
   if (!isCustomEx(p.ex)) return <BuiltinThumb {...p} />
   const borrowed = mediaSourceOf(p.ex)

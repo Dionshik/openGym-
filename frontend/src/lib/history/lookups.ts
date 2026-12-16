@@ -2,7 +2,7 @@
 // counting session of an exercise, pinned and standing notes, and the best weight ever lifted.
 import { gymSplitView } from '../gym-split.js'
 import { historyAs } from '../dumbbells.ts'
-import { betterWeight } from '../exercises.ts'
+import { betterWeight, isAssisted, loggedAssisted } from '../exercises.ts'
 import { isWarmupRow } from '../workout-model.ts'
 import { bestWeightForEntry } from './metrics.ts'
 import { modeOf, isPerSide, setsFromRows } from './modes.ts'
@@ -55,7 +55,7 @@ export function entryRoutineId(w: Partial<Workout> | null | undefined, en: Parti
 // The entry for one exercise in one saved workout. With a routine id it is that routine's own
 // entry — a combined A+B day can hold the same exercise twice, and the second one is not the
 // first one's history. Without, the first one, as it always was.
-const entryIn = (w: Workout, exId: string, rid: string | null | undefined): Entry | undefined => (w.entries || []).find(e => e && e.id === exId && (!rid || entryRoutineId(w, e) === rid))
+const entryIn = (w: Workout, exId: string, rid: string | null | undefined, assisted: boolean): Entry | undefined => (w.entries || []).find(e => e && e.id === exId && loggedAssisted(e) === assisted && (!rid || entryRoutineId(w, e) === rid))
 
 /**
  * Whether "last time" is the exercise's last session in any workout rather than in the routine
@@ -75,21 +75,21 @@ export const lastAcrossRoutines = (S: HistoryState | null | undefined): boolean 
  * or copied routine starts from what you actually lift rather than from nothing. With "Last time
  * means → Any workout" (lastAcrossRoutines) the routine is ignored and the newest session wins.
  */
-export function lastEntryFor(S: HistoryState, exId: string, rid?: string | null): LastEntry | null {
+export function lastEntryFor(S: HistoryState, exId: string, rid?: string | null, assisted = isAssisted(exId)): LastEntry | null {
   // An exercise kept per gym (#988, lib/gym-split.js) reads only this gym's (or brand's) sessions.
   S = gymSplitView(S, exId)
   if (rid && !lastAcrossRoutines(S)) {
-    const own = lastEntryIn(S, exId, rid)
+    const own = lastEntryIn(S, exId, rid, assisted)
     if (own) return own
   }
-  return lastEntryIn(S, exId, null)
+  return lastEntryIn(S, exId, null, assisted)
 }
 
-function lastEntryIn(S: HistoryState, exId: string, rid: string | null | undefined): LastEntry | null {
+function lastEntryIn(S: HistoryState, exId: string, rid: string | null | undefined, assisted: boolean): LastEntry | null {
   const workouts = S.workouts || []
   for (let i = workouts.length - 1; i >= 0; i--) {
     const w = workouts[i]!
-    const en = entryIn(w, exId, rid)
+    const en = entryIn(w, exId, rid, assisted)
     if (!en) continue
     // A session that does not count — a planned deload, or a rehab block merged into a real
     // session — is not "last time" for the next regular prescription: its reps and durations
@@ -172,7 +172,13 @@ export function freestyleConfig(S: State, cfg: ExerciseCfg & { id: string }): Ex
   if (!last) return { ...cfg }
   // What a dumbbell weight meant last time is that session's stamp, not a choice to copy: a
   // freestyle add follows the exercise's own setting as it is now (lib/dumbbells.js).
-  const { dbLoad: _meant, ...lastTarget } = last.target || {}
+  const { dbLoad: _meant, plannedSets: _sets, ...lastTarget } = last.target || {}
+  if (S.loadPrefs?.[cfg.id]) {
+    delete lastTarget.loadMode
+    delete lastTarget.side
+    delete lastTarget.sideTargets
+    delete lastTarget.assisted
+  }
   const base = last.target ? (({ side: _side, ...rest }) => rest)(cfg) : cfg
   const next = { ...base, ...lastTarget, id: cfg.id }
   const sets = modeOf(next) === 'time' && isPerSide(next)
@@ -183,7 +189,7 @@ export function freestyleConfig(S: State, cfg: ExerciseCfg & { id: string }): Ex
     sets: Math.max(1, sets)
   }
 }
-export function bestWeightFor(S: State, exId: string, as?: string | null): number {
+export function bestWeightFor(S: State, exId: string, as?: string | null, assisted = isAssisted(exId)): number {
   // `as`: the meaning of a dumbbell weight to compare in (lib/dumbbells.js) — the session's own
   // when a set is judged as a record — so a past "40 total" is the 20 each it was. Without one,
   // every weight counts as logged, as it always did.
@@ -192,9 +198,9 @@ export function bestWeightFor(S: State, exId: string, as?: string | null): numbe
   let best = 0
   // A legacy or hand-edited workout may lack its entries list, or hold an empty slot.
   ;(H.workouts || []).forEach(w => (w?.entries || []).forEach(e => {
-    if (!e || e.id !== exId) return
+    if (!e || e.id !== exId || loggedAssisted(e) !== assisted) return
     const entryBest = bestWeightForEntry(e)
-    if (entryBest > 0) best = best > 0 ? betterWeight(exId, best, entryBest) : entryBest
+    if (entryBest > 0) best = best > 0 ? betterWeight({ assisted }, best, entryBest) : entryBest
   }))
   return best
 }

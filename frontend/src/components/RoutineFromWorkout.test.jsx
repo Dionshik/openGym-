@@ -37,7 +37,11 @@ describe('routine from a past workout', () => {
     expect(rows.map(r => r.querySelector('.tt').textContent)).toEqual(['Push day', 'Legs'])
     expect(rows[0].querySelector('.ss').textContent).toContain('1 exercise')
     act(() => rows[0].click())
+    expect(useStore.getState().S.routines).toHaveLength(0)
+    const preview = renderTop()
+    act(() => [...preview.querySelectorAll('button')].find(b => b.textContent.trim() === 'Save').click())
     const S = useStore.getState().S
+    expect(S.routines[0].ex[0].plannedSets.map(row => row.w)).toEqual([60, 60])
     expect(S.routines).toHaveLength(1)
     expect(S.routines[0]).toMatchObject({ name: 'Push day' })
     expect(S.routines[0].ex.map(e => e.id)).toEqual([EXDB[0].id])

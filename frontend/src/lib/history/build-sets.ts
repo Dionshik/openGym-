@@ -1,3 +1,4 @@
+import { isAssisted } from '../exercises.ts'
 // Building the rows a planned exercise starts a session with: warm-ups, work sets seeded from last
 // time or the plan (cardio, distance, timed, reps, pyramid, per side), the bands they climb, and
 // the planned intensifiers and sets to failure stamped on top.
@@ -50,7 +51,7 @@ function bandSeed(S: State, cfg: PlanCfg | null | undefined, options: BuildOptio
   // @ts-expect-error usesBands's JS default (cfg = null) infers its cfg as null only
   if (!cfg || modeOf(cfg) !== 'reps' || !usesBands(S, cfg.id, cfg)) return null
   const plan = setBandsOf({ bands: cfg.bands })
-  const last = options.useTarget ? null : lastEntryFor(S, cfg.id, options.rid)
+  const last = options.useTarget ? null : lastEntryFor(S, cfg.id, options.rid, isAssisted(cfg))
   // Per-side sets keep one band choice for the pair (#1351), so they seed like any work set.
   const lastWork = last ? (last.sets || []).filter(x => !isWarmupRow(x)) : []
   const anyBands = lastWork.some(x => setBandsOf(x).length)
@@ -112,7 +113,7 @@ function buildWorkSets(S: State, cfg: PlanCfg, options: BuildOptions = {}): SetR
   // block merged into a real session (entryExcluded) — so the rows seed from the last
   // *counting* session without this function pre-filtering the history itself. `options.rid`
   // is the routine the rows are for: its own last session of the exercise comes first (#216).
-  const last = lastEntryFor(S, cfg.id, options.rid)
+  const last = lastEntryFor(S, cfg.id, options.rid, isAssisted(cfg))
   const n = Math.max(1, cfg.sets || 1)
   const mode = modeOf(cfg)
   const sets: SetRow[] = []

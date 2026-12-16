@@ -1,3 +1,5 @@
+import { loadFields, namedVariant, templateRows } from './training-targets.js'
+import { mapSetWeights } from './units.js'
 // Share a weekly plan.
 //
 // Two jobs:
@@ -66,6 +68,9 @@ function declaredPlanUnit(data) {
 function convertedExercise(e, sourceUnit, destinationUnit) {
   if (!sourceUnit || sourceUnit === destinationUnit) return e
   const out = { ...e }
+  const convert = w => convertWeight(w, sourceUnit, destinationUnit)
+  if (Array.isArray(e.plannedSets)) out.plannedSets = e.plannedSets.map(r => mapSetWeights(r, convert))
+  if (e.sideTargets) out.sideTargets = Object.fromEntries(Object.entries(e.sideTargets).map(([k, r]) => [k, mapSetWeights(r, convert)]))
   if (out.weight != null) out.weight = convertWeight(out.weight, sourceUnit, destinationUnit)
   // A timed increment is seconds, not a load. Rep-mode increments are load overrides.
   if (modeOf(out) === 'reps' && out.inc > 0) out.inc = convertStep(out.inc, sourceUnit, destinationUnit, 2)
@@ -125,7 +130,8 @@ function convertedBundle(bundle, destinationUnit) {
 
 // Keep only the meaningful config fields, so the file stays small and readable.
 function cleanEx(e, unit) {
-  const o = { id: e.id, sets: e.sets }
+  const o = { id: e.id, sets: e.sets, ...(modeOf(e) === 'reps' ? loadFields(e) : {}) }
+  if (e.plannedSets?.length) o.plannedSets = templateRows(e.plannedSets)
   const mode = modeOf(e)
   if (mode === 'cardio') {
     // Written out for the same reason as 'time' below: swings set to cardio would otherwise
@@ -304,7 +310,8 @@ const customEquipment = c => typeof c.eq === 'string' && c.eq !== 'custom' ? c.e
  *  map can draw, a secondary never repeating a primary, the way the form itself enforces. Fields
  *  that are empty stay absent, so a file written before this change reads the same as one after. */
 function cleanCustom(c) {
-  const o = { id: c.id, n: c.n, bp: c.bp }
+  const o = { id: c.id, n: c.n, bp: c.bp, ...namedVariant(c), ...loadFields(c) }
+  if (c.mediaFrom && EXIDX[c.mediaFrom] && !isCustomEx(EXIDX[c.mediaFrom])) o.mediaFrom = c.mediaFrom
   const aliases = normalizeAliases(c.aliases)
   if (aliases.length) o.aliases = aliases
   if (c.desc) o.desc = c.desc
@@ -337,12 +344,16 @@ export function buildPlanBundle(S, name) {
     ...(r.prog ? { prog: r.prog } : {}),
     ...(r.excludeFromProgression === true ? { excludeFromProgression: true } : {}),
     ...(routineNoteOf(r) ? { note: routineNoteOf(r) } : {}),
-    ex: (r.ex || []).map(e => cleanEx(e, unit))
+    ex: (r.ex || []).map(e => cleanEx({ ...loadFields(S.loadPrefs?.[e.id]), ...e }, unit))
   }))
   const usedIds = new Set(routines.flatMap(r => r.ex.map(e => e.id)))
   // A shared exercise (the instance pool) is not in S.customEx, and the file has to stand on its
   // own: on another server the id would resolve to nothing and the routine would lose the
   // exercise on import. So the ones this plan uses travel in the file exactly like the user's own.
+  for (const id of usedIds) {
+    const ex = S.customEx?.find(x => x.id === id) || EXIDX[id]
+    if (ex?.parentId) usedIds.add(ex.parentId)
+  }
   const own = new Set((S.customEx || []).map(c => c.id))
   const shared = [...usedIds].filter(id => !own.has(id) && EXIDX[id]?.pool).map(id => EXIDX[id])
   const customEx = [...(S.customEx || []).filter(c => usedIds.has(c.id)), ...shared]
@@ -434,6 +445,9 @@ export function parsePlan(raw, destinationUnit = 'kg') {
       const engine = { ...cleanFailureSets(e, modeOf(e)), ...cleanTmFields(e, modeOf(e), sourceUnit || destination) }
       const { tm: _tm, tmU: _tmU, tmInc: _tmInc, accPct: _accPct, intSets: _intSets, intReps: _intReps, intPct: _intPct, intWins: _intWins, backoffPct: _backoffPct, backoffReps: _backoffReps, failureSets: _failureSets, ...e2 } = e
       const { warmupSets, warmup: _warmup, warmupRows: _warmupRows, intensifier, restSec, restOff: _restOff, warmupRestSec, warmupRestOff: _warmOff, sideRestSec: _sideRest, sideRestOff: _sideOff, subs: _subs, subCfg: _subCfg, nextRestSec: _nextRestSec, nextRestOff: _nextRestOff, pyramid: _pyramid, pyramidRest: _pyramidRest, pyramidWeight: _pyramidWeight, sgName: _sgName, sgRest: _sgRest, sgGap: _sgGap, sgCircuit: _sgCircuit, incline: _incline, level: _level, tempo: _tempo, repHold: _repHold, inc: _inc, ...passthrough } = e2
+      for (const k of ['sideTargets', 'plannedSets', 'assisted', 'loadMode']) delete passthrough[k]
+      if (modeOf(e) === 'reps') Object.assign(passthrough, loadFields(e))
+      if (Array.isArray(e.plannedSets)) passthrough.plannedSets = templateRows(e.plannedSets.slice(0, 500))
       if (!known.has(passthrough.id)) passthrough.id = canonicalExId(passthrough.id)
       return convertedExercise({ ...passthrough, ...engine, ...cleanNextRest(e), ...(pyramid.length ? { pyramid } : {}), ...(pyramidRest.length ? { pyramidRest } : {}), ...(pyramidWeight.length ? { pyramidWeight } : {}), ...(warm ? { warmupSets: warm } : {}), ...warmChoice, ...(intens ? { intensifier: intens } : {}), ...(rest ? { restSec: rest } : restOff ? { restOff: true } : {}), ...(warmOff ? { warmupRestOff: true } : warmRest ? { warmupRestSec: warmRest } : {}), ...(sideOff ? { sideRestOff: true } : sideRest ? { sideRestSec: sideRest } : {}), ...(subs.length ? { subs } : {}), ...(sgName ? { sgName } : {}), ...(sgRest ? { sgRest } : {}), ...(sgGap ? { sgGap } : {}), ...(sgCircuit ? { sgCircuit } : {}), ...(incline > 0 ? { incline } : {}), ...(level > 0 ? { level } : {}), ...(Number.isFinite(inc) && inc > 0 ? { inc } : {}), ...(normalizeTempo(_tempo) ? { tempo: normalizeTempo(_tempo) } : {}), ...(modeOf(e) === 'reps' && cleanRepHold(_repHold) ? { repHold: cleanRepHold(_repHold) } : {}) }, sourceUnit || destination, destination)
     })
@@ -488,6 +502,7 @@ export function mergePlan(s, bundle, { schedule, rename = false } = {}) {
   const source = convertedBundle(bundle, destination)
   s.customEx = s.customEx || []
   const exIdMap = {}
+  const addedCustoms = []
   ;(source.customEx || []).forEach(c => {
     const candidates = s.customEx.filter(x => (x.n || '').toLowerCase() === (c.n || '').toLowerCase() && x.bp === c.bp)
     const equipment = customEquipment(c)
@@ -504,8 +519,13 @@ export function mergePlan(s, bundle, { schedule, rename = false } = {}) {
     // Stored exactly as the form would have created it — `custom: true` is what lets the recipient
     // edit or delete it, and `sm` mirrors the secondaries the way the form writes them.
     const clean = cleanCustom(c)
+    addedCustoms.push(nid)
     s.customEx.push({ ...clean, id: nid, ...(clean.secondaries ? { sm: clean.secondaries } : {}), custom: true })
   })
+  for (const id of addedCustoms) {
+    const copy = s.customEx.find(c => c.id === id)
+    if (copy?.parentId && Object.hasOwn(exIdMap, copy.parentId)) copy.parentId = exIdMap[copy.parentId]
+  }
   const ridMap = {}
   source.routines.forEach(r => {
     const nid = uid()

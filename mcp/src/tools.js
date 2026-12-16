@@ -1,3 +1,5 @@
+import { exerciseCode, codeMatches } from '../../frontend/src/lib/exercise-codes.js'
+import { loadFields, namedVariant, templateRows } from '../../frontend/src/lib/training-targets.js'
 /* The read-only tools. Each handler returns JSON; labels.js pre-substitutes any
    {0}/{1} template the lib returns so the LLM gets final text, not template strings.
    ISO dates are validated on the way in; the handlers never see 'yesterday'. */
@@ -88,7 +90,11 @@ export function entryView(e, S, speedUnit = speedUnitOf(S)) {
     body_part: ex.bp || null,
     mode,
     target: e.target || null,
+    ...loadFields(e.target),
     sets: (e.sets || []).map(s => ({
+      ...(s.sides ? { sides: Object.fromEntries(['L', 'R'].map(k => [k, {
+        weight: s.sides[k]?.w, reps: s.sides[k]?.r, done: !!s.sides[k]?.done
+      }])) } : {}),
       done: !!s.done,
       // Cardio in the profile's speed unit (mph on an lb profile that never chose), as the app shows it.
       label: setLabel(e.id, { ...s, done: undefined }, cfg, speedUnit),
@@ -275,6 +281,8 @@ export const getRoutine = {
         return {
           position: i + 1,
           id: cfg.id,
+          ...loadFields(cfg),
+          ...(Array.isArray(cfg.plannedSets) ? { planned_sets: templateRows(cfg.plannedSets) } : {}),
           name: ex.n,
           body_part: ex.bp || null,
           mode,
@@ -1049,7 +1057,7 @@ export const getProgramme = {
 const BODY_PARTS = ['back', 'cardio', 'chest', 'lower arms', 'lower legs', 'neck', 'shoulders', 'upper arms', 'upper legs', 'waist']
 /** One exercise as search_exercises and list_favourites give it. */
 const libraryRow = (ex, S) => ({
-  id: ex.id, name: ex.n, body_part: ex.bp || null, target: ex.tg || null, equipment: ex.eq || null,
+  id: ex.id, code: exerciseCode(ex.id), ...namedVariant(ex), ...loadFields(S.loadPrefs?.[ex.id] || ex), name: ex.n, body_part: ex.bp || null, target: ex.tg || null, equipment: ex.eq || null,
   category: ex.cat || 'strength', ...(ex.hd ? { mode: 'time' } : ex.bp === 'cardio' ? { mode: 'cardio' } : {}),
   ...((S.customEx || []).some(c => c && c.id === ex.id) ? { own: true } : {}),
 })
@@ -1073,12 +1081,14 @@ export const searchExercises = {
     const S = getState() || {}
     const eq = String(p.equipment || '').toLowerCase().trim()
     const scored = []
-    for (const ex of allExercises(S)) {
+    const all = allExercises(S)
+    const exact = codeMatches(all, p.query, S.exAliases)
+    for (const ex of exact.length ? exact : all) {
       if (!ex || !ex.id || !ex.n) continue
       if (p.body_part && ex.bp !== p.body_part) continue
       if (eq && !String(ex.eq || '').toLowerCase().includes(eq)) continue
       if (p.category && (ex.cat || 'strength') !== p.category) continue
-      const score = p.query ? searchScore(ex, p.query) : 1
+      const score = p.query && !exact.length ? searchScore(ex, p.query) : 1
       if (score > 0) scored.push([score, ex])
     }
     scored.sort((a, b) => b[0] - a[0] || String(a[1].n).localeCompare(String(b[1].n)))

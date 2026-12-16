@@ -25,7 +25,7 @@
 // Nothing is stored: it is worked out from the log whenever a row is drawn.
 import { isWarmupRow, isSideSet, hasCompletedWork } from './workout-model.ts'
 import { lastEntryFor, modeOf, workoutAt, entryRoutineId } from './history.ts'
-import { isAssisted } from './exercises.ts'
+import { loggedAssisted } from './exercises.ts'
 import { entryAs, entryDbLoad } from './dumbbells.ts'
 import { estimate1RM } from './onerm.ts'
 import { t, tn } from './i18n-core.ts'
@@ -99,7 +99,7 @@ export function setTrendsFor(entry, last, { formula, mode, assisted, unit = 'kg'
   // A hold today against reps last time (or the other way round) compares nothing.
   const lastMode = last?.target ? modeOf({ ...last.target, id: entry.id }) : m
   if (lastMode !== m) return rows.map(() => null)
-  const helped = assisted ?? isAssisted(entry)
+  const helped = assisted ?? loggedAssisted(entry)
   // Bands that help (an assisted machine, a band assisted pull-up) count as help: more is less.
   const bandHelp = assisted ?? bandsHelp(entry)
   let n = -1
@@ -129,7 +129,7 @@ function withBands(cur, prev, unit, list) {
 export function lastTimeBefore(S, w, entry) {
   const at = workoutAt(w)
   const before = (S?.workouts || []).filter(x => x && x !== w && (w?.id == null || x.id !== w.id) && workoutAt(x) < at)
-  return lastEntryFor({ ...S, workouts: before }, entry.id, entryRoutineId(w, entry))
+  return lastEntryFor({ ...S, workouts: before }, entry.id, entryRoutineId(w, entry), loggedAssisted(entry))
 }
 
 /** The glyph for a trend. */

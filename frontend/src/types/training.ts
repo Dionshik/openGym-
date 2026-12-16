@@ -52,6 +52,10 @@ export type ProgPolicy = 'off' | 'linear' | 'greyskull' | 'double' | 'steady' | 
  * (`cfg` in lib/progression.ts and lib/history.js). Older plans miss most of them.
  */
 export interface ExerciseCfg {
+  assisted?: boolean
+  loadMode?: 'regular' | 'paired' | 'alternating'
+  sideTargets?: Record<'L' | 'R', { w: number; r: number }>
+  plannedSets?: SetRow[]
   id?: string
   sets?: number
   reps?: number

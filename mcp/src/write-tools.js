@@ -52,11 +52,11 @@ const inputOf = p => ({
   unit: p.unit,
   speedUnit: p.speed_unit,
   exercises: (p.exercises || []).map(ex => ({
-    exercise: ex.exercise,
+    exercise: ex.exercise, assisted: ex.assisted, loadMode: ex.load_mode, dbLoad: ex.weight_means,
     createCustom: ex.create_custom,
     bodyPart: ex.body_part,
     note: ex.note,
-    sets: (ex.sets || []).map(s => ({ reps: s.reps, seconds: s.seconds, weight: s.weight, warmup: s.warmup, failure: s.failure, rir: s.rir, rpe: s.rpe, minutes: s.minutes, speed: s.speed, distance: s.distance, incline: s.incline })),
+    sets: (ex.sets || []).map(s => ({ reps: s.reps ?? (s.sides && ((s.sides.L?.reps || 0) + (s.sides.R?.reps || 0))), sides: s.sides, seconds: s.seconds, weight: s.weight, warmup: s.warmup, failure: s.failure, rir: s.rir, rpe: s.rpe, minutes: s.minutes, speed: s.speed, distance: s.distance, incline: s.incline })),
   })),
 })
 
@@ -109,7 +109,9 @@ function viewOf(w, S, resolved, speedUnit = speedUnitOf(S)) {
   }
 }
 
+const limb = z.object({ weight: z.number().min(0), reps: z.number().int().positive() }).optional()
 const setSchema = z.looseObject({
+  sides: z.object({ L: limb, R: limb }).optional(),
   reps: z.number().int().min(1).max(LOG_LIMITS.maxReps).optional().describe('Reps done. Give reps for a rep exercise, or seconds for a hold, never both in one exercise.'),
   seconds: z.number().min(1).max(LOG_LIMITS.maxSec).optional().describe('Seconds held, for a timed exercise (plank, hang, wall sit).'),
   weight: z.number().min(0).optional().describe('Load in `unit`. Omit or 0 for bodyweight. On an assistance machine it is the help (less is better). For dumbbells: as the profile logs that exercise (see weight_means in the reply).'),
@@ -148,6 +150,9 @@ export const logWorkout = {
       create_custom: z.boolean().optional().describe('Create this as the user\'s own exercise when the library has nothing matching. Only after the user confirms.'),
       body_part: z.enum(BODY_PARTS).optional().describe('Body part of a new custom exercise, when its name does not say.'),
       note: z.string().max(280).optional().describe('A note on this exercise today.'),
+      assisted: z.boolean().optional(),
+      load_mode: z.enum(['regular', 'alternating', 'paired']).optional(),
+      weight_means: z.enum(['each', 'total']).optional(),
       sets: z.array(setSchema).min(1).max(LOG_LIMITS.maxSets),
     })).min(1).max(LOG_LIMITS.maxExercises),
     dry_run: z.boolean().optional().describe('Build and return the preview without saving anything.'),

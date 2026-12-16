@@ -15,6 +15,7 @@ import webpush from 'web-push';
 import * as coachConfig from './coach/config.js';
 import * as coachJobs from './coach/jobs.js';
 import { coachRoutes } from './coach/routes.js';
+import { createIllustrations } from './illustrations.js';
 import { createPool } from './pool.js';
 import { createSettings } from './settings.js';
 import { createFood } from './food.js';
@@ -267,7 +268,10 @@ const pool = createPool({ dataDir: DATA, atomicWrite });
 // The pool's revision rides on the two data calls every device already makes, so a device
 // learns the pool changed without a polling loop of its own. Absent while nothing was ever
 // shared: an instance that does not use the pool answers these exactly as it always did.
-const poolRev = () => (pool.rev() ? { pool: pool.rev() } : {});
+const poolRev = () => {
+  const rev = pool.rev() + illustrations.revision();
+  return rev ? { pool: rev } : {};
+};
 // Instance switches for the features that reach outside or take in health data (settings.js):
 // online food lookup (food.js) and the Apple Health ingest (healthkit.js). Both off by default.
 const settings = createSettings({ dataDir: DATA, atomicWrite });
@@ -1707,6 +1711,7 @@ function removeAccount(u) {
   try { coachConfig.clearProfileAuth(u.id); } catch { /* nothing stored */ }
   // The Coach's own record of them: plans waiting for a yes, the job history, the cohort switch.
   try { coachJobs.removeUser(u.id); } catch (e) { console.error('coach: could not remove the record of', u.id, e.message); }
+  try { illustrations.dropUser(u.id); } catch (e) { console.error('illustrations: could not drop', u.id, e); }
   try { pool.dropUser(u.id); } catch (e) { console.error('pool: could not drop', u.id, e); }
   try { health.dropUser(u.id); } catch (e) { console.error('health: could not drop', u.id, e); }
   try { reminderLog.dropUser(u.id); } catch (e) { console.error('reminders: could not drop', u.id, e); }
@@ -2305,6 +2310,7 @@ try { MEDIA.cleanTmp(); } catch (e) { console.error('media: boot cleanup failed'
 // Per profile, not per address: every upload is signed in, and behind a proxy one address can be
 // a whole household. The hourly budget is generous (an import of a backup re-uploads everything
 // at once); the two-in-flight cap in media.js is what keeps one phone from holding many sockets.
+const illustrations = createIllustrations({ dataDir: DATA, atomicWrite, secret: SECRET, media: MEDIA, coach: coachConfig, pool });
 const MEDIA_BURST = createWindow({ max: MEDIA_LIMITS.uploadsPerHour, windowMs: 3600000 });
 // Deleting everything unreferenced is what "Reset everything" does; ten an hour is plenty.
 const MEDIA_SWEEPS = createWindow({ max: 10, windowMs: 3600000 });
@@ -3794,7 +3800,8 @@ const routes = {
 
   /* ---------- shared exercise pool ---------- */
   // Suggest / withdraw for every signed-in profile, the queue for admins and moderators.
-  ...pool.routes({ json, readBody, readSession, requireMod, audit }),
+  ...pool.routes({ json, readBody, readSession, requireMod, audit, illustrations }),
+  ...illustrations.routes({ json, send, readBody, readSession, requireMod, requireAdmin }),
 
   /* ---------- nutrition: online food lookup; body: Apple Health ingest ---------- */
   ...food.routes({ json, readBody, readSession }),

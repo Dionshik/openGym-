@@ -79,7 +79,7 @@ LABEL maintainer="Duarte Santos https://gitlab.com/DuarteSantos8" \
 # and no unit test runs inside the image. test/dockerfile.test.js and test/dockerfile-copy.test.js
 # hold this list to the imports.
 FROM scratch AS app
-COPY server.js push-messages.js nudge.js nudge-copy.js wrapped.js wrapped-copy.js checkin-reminder.js checkin-copy.js verify-error.js password.js rate-limit.js passkeys-store.js device-link.js watch-relay.js media.js queue.js sync-stamps.js durable.js admin-socket.js recover.js net-guard.js permissions.js consent.js share-log.js tokens.js oauth.js budgets.js role-claims.js origin.js shutdown.js pool.js settings.js food.js healthkit.js healthkit-parse.js reminders.js photos.js /app/
+COPY server.js push-messages.js nudge.js nudge-copy.js wrapped.js wrapped-copy.js checkin-reminder.js checkin-copy.js verify-error.js password.js rate-limit.js passkeys-store.js device-link.js watch-relay.js media.js queue.js sync-stamps.js durable.js admin-socket.js recover.js net-guard.js permissions.js consent.js share-log.js tokens.js oauth.js budgets.js role-claims.js origin.js shutdown.js pool.js illustrations.js settings.js food.js healthkit.js healthkit-parse.js reminders.js photos.js /app/
 COPY coach /app/coach
 COPY library /app/library
 COPY oidc /app/oidc

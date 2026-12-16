@@ -1,3 +1,4 @@
+import { ArtQueue } from '../components/Technique.jsx'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
@@ -44,6 +45,7 @@ export default function Moderation() {
   const [items, setItems] = useState(null)
   const [invites, setInvites] = useState(null)
   const [inviteOnly, setInviteOnly] = useState(false)
+  const [refreshArt, setRefreshArt] = useState(0)
   const [showDeclined, setShowDeclined] = useState(false)
 
   const load = () => modPool().then(r => setItems(r.items)).catch(e => toast(t(poolErrorText(e))))
@@ -74,7 +76,7 @@ export default function Moderation() {
       <button className="iconbtn" data-back="/settings" onClick={() => nav('/settings')} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1, marginLeft: 8 }}><h1 style={{ margin: 0 }}>{t('Moderation')}</h1>
         <div className="sub">{items ? t('{0} waiting · {1} shared', pending.length, shared.filter(r => r.status === 'approved').length) : t('Loading…')}</div></div>
-      <button className="iconbtn" onClick={() => { load(); loadInvites() }} aria-label={t('Refresh')}><Icon name="reset" /></button>
+      <button className="iconbtn" onClick={() => { load(); loadInvites(); setRefreshArt(v => v + 1) }} aria-label={t('Refresh')}><Icon name="reset" /></button>
     </div>
     <div className="adm-intro">{t('Exercises people suggested for everyone on this server. What you approve appears in every profile’s library.')}</div>
 
@@ -120,6 +122,7 @@ export default function Moderation() {
       </div>)}
     </div>}
 
+    <ArtQueue key={refreshArt} />
     <InvitesCard invites={invites} reload={loadInvites} inviteOnly={inviteOnly} />
   </div>
 }

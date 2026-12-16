@@ -1,3 +1,5 @@
+import { loggedAssisted } from './exercises.ts'
+import { templateRows, loadFields } from './training-targets.js'
 import { uid } from './format.ts'
 import { modeOf, defaultConfig, isPerSide, entryRoutineId, setsFromRows } from './history.ts'
 import { isSideSet, isWarmupRow, hasCompletedWork, modeForEntry, dropsOf } from './workout-model.ts'
@@ -174,8 +176,30 @@ export function routineFromSession(session, name = session?.name, routines = [])
   return { id: uid(), name: String(name || 'Workout').trim() || 'Workout', ex }
 }
 
-export function saveSessionAsRoutine(state, session, name) {
-  const routine = routineFromSession(session, name, state.routines)
+export function exactRoutine(session, name, routines = []) {
+  const byId = new Map(routines.map(r => [r.id, r]))
+  const ex = groupIds(sessionEntries(session).flatMap(entry => {
+    const rows = (entry.sets || []).map((s, i) => entry.setRests?.[i] != null ? { ...s, restSec: entry.setRests[i] } : s)
+    const plannedSets = templateRows(rows, true)
+    if (!plannedSets.length) return []
+    const cfg = copiedEntry(entry, byId.get(entryRoutineId(session, entry)))
+    const work = plannedSets.filter(row => !isWarmupRow(row))
+    const last = work.at(-1)
+    const goals = last?.sides ? { sideTargets: last.sides, loadMode: 'alternating' } : {}
+    return {
+      ...cfg, ...loadFields({ ...entry.target, ...goals }),
+      ...(modeOf(cfg) === 'reps' ? { assisted: loggedAssisted(entry) } : {}),
+      plannedSets, prog: 'off', sets: Math.max(1, setsFromRows(cfg, work.length))
+    }
+  }))
+  return { id: uid(), name: name || session.name || 'Workout', ex, prog: 'off' }
+}
+
+export function saveSessionAsRoutine(state, session, name, draft = null) {
+  const routine = draft ? structuredClone(draft) : routineFromSession(session, name, state.routines)
+  if (draft) routine.ex = groupIds(routine.ex)
+  if (!routine.ex.length) throw new Error('no exercises')
+  if (state.routines.some(r => r.id === routine.id)) return routine.id
   state.routines.push(routine)
   return routine.id
 }

@@ -1,0 +1,73 @@
+/* Programme library. Keep the three targets (edit, start, details) independent
+   inside each swipeable row. The compact reorder mode uses the original rows. */
+.plan .plan-routines-bar{display:grid;gap:12px;margin-bottom:16px}
+.plan .routine-create,.plan .routine-tools{display:flex;align-items:center;gap:10px}
+.plan .routine-create{flex-wrap:wrap}
+.plan .routine-create .btn{flex:1 1 auto;min-height:44px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.plan .routine-tools{justify-content:space-between}
+.plan .routine-tools .searchf{flex:1;min-width:0}
+.plan .routine-tools .field{font-size:var(--fs-callout);min-width:0;text-overflow:ellipsis}
+.plan .routine-tools .plan-textbtn{min-height:44px;min-width:44px}
+.plan .routine-tools .plan-textbtn .icn{display:none}
+.plan .routine-tools .field:placeholder-shown{padding-inline-end:8px}
+.plan .routine-tools .field::placeholder{font-size:var(--fs-subhead)}
+.plan .routine-found{margin:0 4px 12px;color:var(--label-2);font-size:var(--fs-subhead)}
+.plan .plan-routines:not(.is-editing){gap:10px}
+.plan .routine-others{margin:18px 2px 10px}
+.plan .plan-folder{padding-block:18px 10px;margin:0}
+.plan .plan-favs-h{gap:6px;margin:0 2px 10px}
+.plan .routine-card{
+  --tile:76px;--pad:12px;
+  background:var(--surface);border-radius:var(--r-card);overflow-wrap:anywhere;
+}
+.plan .routine-summary{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  padding-inline-end:var(--pad);position:relative;
+}
+.plan .routine-card .item{
+  padding-block:15px 14px;
+  padding-inline:calc(var(--tile) + var(--pad) * 2) 8px;
+  min-height:calc(var(--tile) + var(--pad) * 2);background:transparent;
+}
+.plan .routine-card .item:active,.plan .routine-card button:active{opacity:.64}
+.plan .routine-summary.has-details .item{padding-block-end:0;min-height:calc(var(--tile) + var(--pad) * 2 - 44px)}
+.plan .routine-card .tt{font-size:var(--fs-body);font-weight:600;letter-spacing:-.02em}
+.plan .routine-card .tt .icn{color:var(--acc-ink);vertical-align:-.15em;margin-inline-end:4px}
+.plan .routine-card .ss{margin-top:5px;line-height:1.35}
+.plan .routine-map{
+  position:absolute;inset-inline-start:var(--pad);top:50%;transform:translateY(-50%);
+  display:grid;place-items:center;width:var(--tile);height:var(--tile);
+  border-radius:12px;color:var(--acc-ink);font-size:26px;
+  background:color-mix(in srgb,var(--label) 5%,var(--surface));
+}
+.plan .routine-map .bm-mini-wrap + .icn{display:none}
+.plan .routine-map .bodymap.bm-mini .bm-v{height:calc(var(--tile) - 10px)}
+.plan .routine-map .bodymap.bm-mini .bm-ph{width:calc(var(--tile) - 12px);height:calc(var(--tile) - 10px)}
+.plan .routine-launch{
+  grid-column:2;grid-row:1 / span 2;width:44px;height:44px;border-radius:50%;
+  display:grid;place-items:center;background:var(--acc-soft);color:var(--acc-ink);font-size:22px;
+}
+.plan .routine-launch .icn path{fill:currentColor}
+.plan .routine-more{
+  display:flex;align-items:center;gap:4px;justify-self:start;grid-column:1;
+  margin-inline-start:calc(var(--tile) + var(--pad) * 2);min-height:44px;padding-bottom:4px;
+  text-align:start;color:var(--acc-ink);font-size:var(--fs-footnote);font-weight:600;
+}
+.plan .routine-details{margin-inline:var(--pad);border-top:1px solid var(--sep);font-size:var(--fs-subhead)}
+.plan .routine-details ol{margin:12px 0;padding-inline-start:26px;line-height:1.35}
+.plan .routine-details li{padding-inline-start:5px}
+.plan .routine-details li + li{margin-top:10px}
+.plan .routine-details li::marker,.plan .routine-details li span{color:var(--label-2);font-size:var(--fs-footnote);font-variant-numeric:tabular-nums}
+.plan .routine-actions{border-top:1px solid var(--sep);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;row-gap:0}
+.plan .routine-actions button{min-height:46px;color:var(--acc-ink);display:flex;align-items:center;gap:5px;font-size:var(--fs-footnote);font-weight:600}
+@media (max-width:389px){
+  .plan .routine-tools .plan-textbtn[aria-pressed=false]{background:var(--surface);border-radius:12px}
+  .plan .routine-tools .plan-textbtn .icn{display:inline-block}
+  .plan .routine-tools .plan-textbtn span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media (max-width:370px){
+  .plan .routine-tools .field::placeholder{font-size:var(--fs-footnote)}
+  .plan .routine-card{--tile:60px;--pad:9px}
+  .plan .routine-summary.has-details .item{padding-block-start:12px}
+  .plan .routine-create .btn{padding-inline:8px}
+}

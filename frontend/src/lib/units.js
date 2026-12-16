@@ -79,6 +79,9 @@ export const mapTargetWeights = (cfg, c, prev, cInc = c, units = null) => {
   if (!cfg || typeof cfg !== 'object') return cfg
   const p = prev && typeof prev === 'object' ? prev : {}
   const out = { ...cfg }
+  if (Array.isArray(out.plannedSets)) out.plannedSets = out.plannedSets.map((row, i) => mapSetWeights(row, c, p.plannedSets?.[i]))
+  if (out.sideTargets) out.sideTargets = Object.fromEntries(Object.entries(out.sideTargets)
+    .map(([k, row]) => [k, mapSetWeights(row, c, p.sideTargets?.[k])]))
   if (Number(out.tm) > 0) {
     const stale = !!units && (out.tmU === 'kg' || out.tmU === 'lb') && out.tmU !== units.from
     const tmInc = stale && out.tmInc > 0 ? convertStep(out.tmInc, out.tmU, units.from) : out.tmInc

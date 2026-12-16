@@ -1,4 +1,4 @@
-import { isAssisted } from './exercises.ts'
+import { isAssisted, loggedAssisted } from './exercises.ts'
 import { isSideSet, clustersOf } from './workout-model.ts'
 import { entriesForExercise, metricRowsForEntry, workoutAt } from './history.ts'
 import { currentDbLoad, entryDbLoad, workoutAs } from './dumbbells.ts'
@@ -196,7 +196,7 @@ export function bestSetOf(entry: Entry | null | undefined, formula: string = DEF
   // An assistance machine has no one-rep max to estimate: the load is the help you were given,
   // so Epley on it would rise as you got weaker and call that a record (issue #232). These
   // exercises stay out of the estimate, the curve and the strength list entirely.
-  if (entry?.target?.assisted === true || isAssisted(entry) || isAssisted(entry?.id)) return null
+  if (loggedAssisted(entry)) return null
   let best: BestSet | null = null
   metricRowsForEntry(entry, 'reps').forEach((s: SetRow) => {
     const sets = isSideSet(s)

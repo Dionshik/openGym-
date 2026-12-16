@@ -1,3 +1,5 @@
+import { readWithCodes } from '../lib/training-text.js'
+import { LoadControls } from './TrainingOptions.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -86,12 +88,14 @@ export default function WorkoutFromText({ onOpen, onCreate, onSearch, close }) {
     const c = new AbortController()
     ctl.current = c
     try {
-      if (!agreed) {
-        update(s => { s.coach = { ...(s.coach || emptyCoach()), lookupConsent: { agreedAt: new Date().toISOString(), version: LOOKUP_CONSENT_VERSION } } })
-        // The server reads the go-ahead from its own copy of the state, not from this request.
-        await useStore.getState().pushState()
-      }
-      const r = await readWorkoutText(asked, { signal: c.signal, onWait: ms => setWaited(Math.round(ms / 1000)) })
+      const r = await readWithCodes(S, asked, today, async remaining => {
+        if (!agreed) {
+          update(s => { s.coach = { ...(s.coach || emptyCoach()), lookupConsent: { agreedAt: new Date().toISOString(), version: LOOKUP_CONSENT_VERSION } } })
+          // The server reads the go-ahead from its own copy of the state, not from this request.
+          await useStore.getState().pushState()
+        }
+        return readWorkoutText(remaining, { signal: c.signal, onWait: ms => setWaited(Math.round(ms / 1000)) })
+      })
       // Cancelled while the answer was on its way: the person asked not to see it.
       if (c.signal.aborted) { setPhase('write'); return }
       const items = Array.isArray(r?.items) ? r.items : []
@@ -170,6 +174,9 @@ export default function WorkoutFromText({ onOpen, onCreate, onSearch, close }) {
       const unfolded = c.status === 'ask' || open === i
       return <div key={i}>
         <h4 className="sec">{item.said ? `“${item.said}”` : d.n}{line ? <span className="dim"> · {line}</span> : <span className="dim"> · {t('no sets in the text — fill them in on the next screen')}</span>}</h4>
+        {c.status !== 'skip' && <details className="training-details"><summary>{item.assisted ? t('Counterweight') : item.loadMode === 'alternating' ? t('One side at a time') : item.loadMode === 'paired' ? t('Both arms together') : t('Load settings')}</summary>
+          <LoadControls value={item} change={next => setDraft(prev => ({ ...prev, items: prev.items.map((row, j) => i === j ? next : row) }))} />
+        </details>}
         {c.status === 'skip'
           ? <div className="list"><div className="item dim" {...tappable(() => unskip(i))}>
             <div className="grow"><div className="tt">{t('Left out')}</div><div className="ss">{t('Tap to choose an exercise for this line after all')}</div></div>

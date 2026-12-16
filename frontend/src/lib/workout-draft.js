@@ -1,3 +1,5 @@
+import { syncSideAggregate } from './workout-model.ts'
+import { loadFields } from './training-targets.js'
 // "Describe the workout you did" — the client half.
 //
 // The server (or the phone's own copy of the same core, api/coach/core/logtext.js) answers with
@@ -30,6 +32,7 @@ export function usageOf(S) {
  * match does not jump the list.
  */
 export function logCandidates(item, S, usage = usageOf(S)) {
+  if (item?.explicit && item.matches?.length) return item.matches.map(hit => EXIDX[hit.id]).filter(Boolean)
   const rows = candidatesFor(item, S)
   const head = rows.slice(0, 3)
   const used = head.filter(e => usage[e.id])
@@ -56,6 +59,8 @@ const nameKey = s => String(s || '').toLowerCase().replace(/ё/g, 'е')
  */
 export function initialChoice(item, S, usage = usageOf(S)) {
   const ms = ((item && item.matches) || []).filter(m => EXIDX[m.id] && !EXIDX[m.id].missing)
+  if (item?.explicit && ms.length === 1) return { status: 'sure', id: ms[0].id }
+  if (item?.explicit) return { status: 'ask', id: null }
   if (!ms.length) return { status: 'ask', id: null }
   const top = ms[0]
   if (top.custom && top.score >= 1) return { status: 'sure', id: top.id }
@@ -83,7 +88,7 @@ export function initialChoices(items, S, usage = usageOf(S)) {
   const out = (items || []).map(it => initialChoice(it, S, usage))
   const count = {}
   for (const c of out) if (c.status === 'sure') count[c.id] = (count[c.id] || 0) + 1
-  return out.map(c => (c.status === 'sure' && count[c.id] > 1 ? { status: 'ask', id: null } : c))
+  return out.map((c, i) => (!items[i]?.explicit && c.status === 'sure' && count[c.id] > 1 ? { status: 'ask', id: null } : c))
 }
 
 /** A weight read in one unit, in the other — to the quarter, the smallest plate either side. */
@@ -95,6 +100,10 @@ export function convertWeight(w, from, to) {
 
 /** How the rows read on the draft: "3 × 8 · 80 kg" when they are all alike, "80×8, 85×6" when not. */
 export function setsLine(rows, unit) {
+  if (rows?.some(r => r.sides)) return rows.map(r => ['L', 'R'].map(k => {
+    const side = r.sides?.[k]
+    return k + ' ' + (side ? (side.weight || 0) + '×' + side.reps : '–')
+  }).join(' / ')).join(', ')
   const work = (rows || []).filter(r => !r.warmup)
   if (!work.length) return ''
   const one = r => r.min ? `${r.min} min${r.speed ? ' @ ' + r.speed + ' km/h' : ''}`
@@ -118,7 +127,7 @@ export function setsLine(rows, unit) {
 export function usualTarget(S, id) {
   const inRoutine = ((S && S.routines) || []).flatMap(r => r.ex || []).find(c => c && c.id === id)
   const base = inRoutine ? { ...inRoutine } : freestyleConfig(S, { id, ...defaultConfig(id) })
-  const { sg: _sg, ...rest } = base
+  const { sg: _sg, plannedSets: _template, ...rest } = base
   return { ...rest, id, mode: modeOf({ ...rest, id }) }
 }
 
@@ -148,7 +157,7 @@ export function logMode(ex, rows, usualMode = null) {
  *
  * @param {{ unit:'kg'|'lb'|null }} opts  the unit the text was in; the app's own when absent
  */
-export function entryFromLog(S, ex, rows, { unit = null } = {}) {
+export function entryFromLog(S, ex, rows, { unit = null, load = {} } = {}) {
   const own = S && S.unit === 'lb' ? 'lb' : 'kg'
   const from = unit === 'lb' || unit === 'kg' ? unit : own
   const usual = usualTarget(S, ex.id)
@@ -156,12 +165,24 @@ export function entryFromLog(S, ex, rows, { unit = null } = {}) {
   if (!given.length) return { id: ex.id, target: usual, plan: null, sets: buildSets(S, usual, { preferLast: true }) }
   const mode = logMode(ex, given, usual.mode)
   const target = usual.mode === mode ? usual : { ...defaultConfig(ex.id, mode), id: ex.id, mode }
+  const defaults = S?.loadPrefs?.[ex.id] || ex
+  const prefs = loadFields({ ...defaults, ...load, assisted: load.assisted ?? defaults.assisted })
+  if (mode === 'reps') {
+    Object.assign(target, prefs)
+    if (prefs.loadMode && prefs.loadMode !== 'alternating') delete target.side
+  }
   const w = r => convertWeight(r.weight || 0, from, own)
   const sets = given.map(r => {
     const warm = r.warmup ? { phase: 'warmup', warmup: true } : {}
     if (mode === 'cardio') return { min: r.min || target.min || 20, speed: r.speed || target.speed || 8, done: true, ...warm }
     if (mode === 'time') return { sec: r.sec || (r.min ? Math.round(r.min * 60) : target.sec || 45), w: w(r), done: true, ...warm }
-    return { w: w(r), r: r.reps || 0, done: true, ...warm }
+    if (r.sides && target.side) {
+      const out = k => r.sides[k] ? { w: w(r.sides[k]), r: r.sides[k].reps, done: true } : { w: 0, r: 0, done: false }
+      return syncSideAggregate({ sides: { L: out('L'), R: out('R') }, ...warm })
+    }
+    const row = { w: w(r), r: r.reps || 0, done: true, ...warm }
+    if (target.loadMode === 'alternating' && !r.sides) return syncSideAggregate({ sides: { L: row, R: { ...row } } })
+    return row
   })
   return { id: ex.id, target, plan: null, sets }
 }
@@ -177,7 +198,7 @@ export function entriesFromDraft(S, items, choices, { unit = null } = {}) {
     if (!c || c.status === 'skip' || !c.id) return
     const ex = EXIDX[c.id]
     if (!ex || ex.missing) return
-    out.push(entryFromLog(S, ex, item.sets, { unit }))
+    out.push(entryFromLog(S, ex, item.sets, { unit, load: item }))
   })
   return out
 }

@@ -3837,6 +3837,138 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
 
+  /api/admin/illustrations:
+    get:
+      tags: [pool]
+      operationId: getAdminIllustrations
+      summary: Read image generation settings
+      responses:
+        '200': { description: Success }
+        '401': { description: Sign in required }
+        '403': { description: Forbidden }
+    post:
+      tags: [pool]
+      operationId: postAdminIllustrations
+      summary: Save provider, model, daily limit and enable flag
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: Success }
+        '401': { description: Sign in required }
+        '403': { description: Forbidden }
+  /api/illustrations:
+    get:
+      tags: [pool]
+      operationId: getIllustrations
+      summary: Read image generation availability
+      responses:
+        '200': { description: Success }
+        '401': { description: Sign in required }
+        '403': { description: Forbidden }
+  /api/illustrations/search:
+    post:
+      tags: [pool]
+      operationId: postIllustrationsSearch
+      summary: Search Wikimedia Commons by q and return up to twelve reusable results
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: Success }
+        '401': { description: Sign in required }
+        '403': { description: Forbidden }
+  /api/illustrations/import:
+    post:
+      tags: [pool]
+      operationId: postIllustrationsImport
+      summary: Read a signed Commons item into a personal preview
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: Success }
+        '401': { description: Sign in required }
+        '403': { description: Forbidden }
+  /api/illustrations/generate:
+    post:
+      tags: [pool]
+      operationId: postIllustrationsGenerate
+      summary: Queue an image from the reviewed text prompt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: Success }
+        '401': { description: Sign in required }
+        '403': { description: Forbidden }
+  /api/illustrations/job:
+    get:
+      tags: [pool]
+      operationId: getIllustrationsJob
+      summary: Get a personal image job and preview by id
+      parameters:
+        - { in: query, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Success }
+        '401': { description: Sign in required }
+        '403': { description: Forbidden }
+  /api/illustrations/submit:
+    post:
+      tags: [pool]
+      operationId: postIllustrationsSubmit
+      summary: Submit a saved image for review with exercise and mediaSource
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: Success }
+        '401': { description: Sign in required }
+        '403': { description: Forbidden }
+  /api/mod/illustrations:
+    get:
+      tags: [pool]
+      operationId: getModIllustrations
+      summary: List pending illustrations and current approved images
+      responses:
+        '200': { description: Success }
+        '401': { description: Sign in required }
+        '403': { description: Forbidden }
+  /api/mod/illustrations/review:
+    post:
+      tags: [pool]
+      operationId: postModIllustrationsReview
+      summary: Approve or reject an illustration by id and action
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: Success }
+        '401': { description: Sign in required }
+        '403': { description: Forbidden }
+  /api/illustrations/file:
+    get:
+      tags: [pool]
+      operationId: getIllustrationsFile
+      summary: Read an approved image or a pending one as a moderator
+      parameters:
+        - { in: query, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Success }
+        '401': { description: Sign in required }
+        '403': { description: Forbidden }
   /api/pool:
     get:
       tags: [pool]
