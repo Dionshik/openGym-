@@ -51,7 +51,9 @@ describe('the app and the server read reminders alike', () => {
     const states = [
       {}, { nutrition: { log: [{ id: 'e', d: D }], days: {} } }, { nutrition: { log: [], days: { [D]: { k: 1 } } } },
       { nutrition: { log: [{ id: 'e', d: '2026-10-06' }] } }, { bodyweight: [{ d: D, w: 80 }] }, { measurements: [{ d: D, waist: 90 }] },
-      { nutrition: 'x', bodyweight: {}, measurements: [null] }
+      { nutrition: 'x', bodyweight: {}, measurements: [null] },
+      { dayPhotos: { a: { d: D, m: { kind: 'image', hash: 'a' } } } },
+      { workouts: [{ d: D, media: [{ kind: 'image', hash: 'a' }] }] }
     ]
     for (const S of states) for (const l of [...app.LINKS, null]) {
       for (const hasPhoto of [undefined, () => true, () => false]) {

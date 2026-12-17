@@ -1,5 +1,6 @@
 // Russian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Photo import incomplete. Your originals are still on the server.": "Не все фотографии удалось перенести. Оригиналы сохранены на сервере.",
   "Route Gemini through Xray": "Подключать Gemini через Xray",
   "Test Gemini": "Проверить Gemini",
   "Choose AI for this request": "Кому отправить запрос?",

@@ -1,5 +1,6 @@
 // Thai UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Photo import incomplete. Your originals are still on the server.": "นำเข้ารูปภาพไม่ครบ ไฟล์ต้นฉบับยังอยู่บนเซิร์ฟเวอร์",
   "Route Gemini through Xray": "เชื่อมต่อ Gemini ผ่าน Xray",
   "Test Gemini": "ทดสอบ Gemini",
   "Choose AI for this request": "เลือก AI สำหรับคำขอนี้",

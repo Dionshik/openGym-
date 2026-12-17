@@ -23,7 +23,7 @@ const NONE = []
  * taken the same way. Present only where the instance stores photos and somebody is signed in —
  * a guest, the demo and the stand-alone app have nowhere to keep them.
  */
-export default function BodyPhotos() {
+export default function BodyPhotos({ archiveOnly = false }) {
   const user = useStore(s => s.user)
   const config = useStore(s => s.config)
   const photos = useStore(s => s.photos)
@@ -42,7 +42,7 @@ export default function BodyPhotos() {
   return <div className="card">
     <div className="row between" style={{ marginBottom: 6 }}>
       <h2 style={{ margin: 0 }}>{t('Progress photos')}</h2>
-      <Button size="sm" icon="camera" onClick={() => addBodyPhotoSheet(pose)}>{t('Add')}</Button>
+      {!archiveOnly && <Button size="sm" icon="camera" onClick={() => addBodyPhotoSheet(pose)}>{t('Add')}</Button>}
     </div>
     <div className="chips nt-chips" style={{ margin: '4px 0 10px' }}>
       {POSES.map(p => <button key={p} className={'chip' + (p === pose ? ' on' : '')} onClick={() => setPose(p)}>{poseName(p)}{bodyByPose(items, p).length > 0 && <span className="dim"> {bodyByPose(items, p).length}</span>}</button>)}

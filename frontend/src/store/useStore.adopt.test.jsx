@@ -70,6 +70,22 @@ describe('adoptProfile — sign-in takes the server profile', () => {
     expect(sync().rev).toBe(5)
   })
 
+  it('asks to keep a photo-only device and merges its day with the server profile', async () => {
+    const hash = 'a'.repeat(64)
+    const m = { kind: 'image', hash, mime: 'image/jpeg', size: 125, width: 3, height: 4, pose: 'back' }
+    const local = { ...clone(DEF), dayPhotos: { [hash]: { d: '2026-10-04', m, _ts: 555 } } }
+    expect(hasData(local)).toBe(true)
+    signedIn(local)
+    api.mockResolvedValueOnce({ state: clone(server), rev: 4 })
+    api.mockResolvedValueOnce({ state: clone(server), rev: 4 })
+    api.mockResolvedValueOnce({ ok: true, rev: 5 })
+    const ask = vi.fn(async () => true)
+    await useStore.getState().adoptProfile(ask)
+    expect(ask).toHaveBeenCalledWith(expect.objectContaining({ photos: 1 }))
+    expect(puts()[0].state.dayPhotos[hash].m).toEqual(m)
+    expect(puts()[0].state.workouts).toHaveLength(1)
+  })
+
   it('asks about a food diary kept on this device while signed out, and adds its rows', async () => {
     const row = { id: 'e1', d: '2026-09-11', m: 1, n: 'Oats', g: 50, k: 190, p: 6, f: 3, c: 30, t: 5 }
     const nutrition = { v: 1, targets: null, log: [row], days: {}, rolledTo: null, foods: [], del: {} }

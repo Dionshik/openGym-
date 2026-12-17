@@ -1,6 +1,7 @@
 // Danish UI strings. Keys are the English source strings (see lib/i18n.js).
 // Started by @jonasdkgit (#1039); the strings the app learnt since were filled in by the maintainer.
 export default {
+  "Photo import incomplete. Your originals are still on the server.": "Nogle billeder kunne ikke importeres. Originalerne ligger stadig på serveren.",
   "Route Gemini through Xray": "Brug Gemini via Xray",
   "Test Gemini": "Test Gemini",
   "Choose AI for this request": "Vælg AI til denne forespørgsel",

@@ -240,22 +240,23 @@ error, and a tape measures muscle and fat together.
 
 ## Stored photos
 
-Off unless the admin turns it on (dashboard → Nutrition & Health → **Stored photos**). Then:
+**Progress photos** opens the same gallery from Stats, Body and Settings → Data.
+Select a pose before adding or taking pictures to keep them in that series. The camera can
+overlay an earlier photo. Compare shows two to nine pictures, with a slider for two.
 
-- **Progress photos** on the Body screen, by pose — front, side, back, flexed — because a
-  change only shows between two pictures taken the same way. A timeline per pose, and
-  *Compare*: two pictures side by side, the first and the latest to begin with, each side
-  steppable, with the days between them and the body weight nearest each.
-- **Line up with the last photo.** A viewfinder inside the app: the previous picture of the
-  pose lies over the live camera, half transparent (a slider sets how much), so you can stand
-  exactly as you did then. The frame takes the previous photo's shape and the shot is cut to
-  what was on screen, so the two stay comparable; with the front camera the preview and the
-  overlay are mirrored together, and the picture that is kept is not. A self-timer (3 or 10 s)
-  covers the walk back into the frame. It needs a browser that can open a camera into the
-  page — HTTPS, which a passkey instance has anyway; where it cannot, the sheet offers the
-  system camera and the library as before. A frame from a live camera is smaller than a still
-  from the system camera — one to two thousand pixels on the long edge, which is what a stored
-  photo is scaled to in any case (`frontend/src/lib/ghost.js`).
+Opening the gallery online imports the signed-in member's previous body photos in batches.
+The server verifies the content hash, files each still under its original day and records
+a receipt in the member's old photo directory after the profile write succeeds.
+Imported photos stay private even with a trainer photo grant. The media quota applies.
+Check **Try again** if a file is missing or the server is full. An older client can still
+use the legacy album. The old files remain in the server backup for recovery, including
+after removing a photo from the new timeline. Resetting the account clears both stores.
+The **Export with photos & videos** ZIP includes the imported files.
+
+### Meal photos and the legacy album
+
+The admin enables these under Nutrition & Health → **Stored photos**.
+
 - **Meal photos** in the diary: a camera button on each meal, and the switch on an AI draft
   described above. A meal photo belongs to a day and a meal, not to a diary row, so it survives
   the three-month fold of the diary.
@@ -285,8 +286,7 @@ with any image viewer. The app says so on the card.
 The admin can have meal photos deleted after a number of days (a meal photo for a day already
 older than that is refused rather than saved and then removed); body photos are never deleted
 by age. A member can delete their photos at any time. If the admin switches the feature off
-again, the pictures stay on the server but can no longer be shown — the Body screen then says
-how many are left and offers to delete them. *Reset everything* deletes them with the rest; if
+again, the pictures stay on the server but can no longer be shown — the old originals remain available for server-side recovery. *Reset everything* deletes them with the rest; if
 the server cannot be reached at that moment it says the photos are still there. Deleting an
 account deletes its directory.
 

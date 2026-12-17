@@ -1,5 +1,6 @@
 // Simplified Chinese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Photo import incomplete. Your originals are still on the server.": "照片尚未全部导入。原始文件仍保留在服务器上。",
   "Route Gemini through Xray": "通过 Xray 连接 Gemini",
   "Test Gemini": "测试 Gemini",
   "Choose AI for this request": "选择本次请求使用的 AI",

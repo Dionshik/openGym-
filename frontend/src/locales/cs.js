@@ -1,5 +1,6 @@
 // Czech UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Photo import incomplete. Your originals are still on the server.": "Import fotek je neúplný. Originály zůstávají na serveru.",
   "Route Gemini through Xray": "Připojit Gemini přes Xray",
   "Test Gemini": "Otestovat Gemini",
   "Choose AI for this request": "Vyberte AI pro tento požadavek",

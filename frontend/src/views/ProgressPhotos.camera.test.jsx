@@ -62,3 +62,20 @@ describe('Take photo', () => {
     act(() => r.unmount()); view.remove()
   })
 })
+
+it('filters by pose, aligns the camera to that series and files new shots under the same pose', async () => {
+  const d = '2025-01-03'
+  const m = { ...ref(1), pose: 'side', privateProgress: true }
+  mount({ ...structuredClone(DEF), dayPhotos: { [m.hash]: { d, m, _ts: 1 } }, workouts: [{ id: 'w', d, media: [ref(2)] }] })
+  expect(host.querySelectorAll('.pp-tile')).toHaveLength(2)
+  act(() => button('Side view').click())
+  expect(host.querySelectorAll('.pp-tile')).toHaveLength(1)
+  act(() => button('Take photo').click())
+  const view = document.createElement('div')
+  const r = createRoot(view)
+  act(() => r.render(useUI.getState().sheets.at(-1).render(() => {})))
+  expect(view.textContent).toBe('shoot 1')
+  await act(async () => { view.querySelector('button').click() })
+  expect(useStore.getState().S.dayPhotos[picked.hash].m.pose).toBe('side')
+  act(() => r.unmount())
+})

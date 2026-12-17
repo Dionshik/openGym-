@@ -1,5 +1,6 @@
 // Persian UI strings. Keys are the English source strings.
 export default {
+  "Photo import incomplete. Your originals are still on the server.": "ورود عکس‌ها کامل نشد. نسخه‌های اصلی روی سرور هستند.",
   "Route Gemini through Xray": "اتصال Gemini از طریق Xray",
   "Test Gemini": "آزمایش Gemini",
   "Choose AI for this request": "هوش مصنوعی این درخواست را انتخاب کنید",

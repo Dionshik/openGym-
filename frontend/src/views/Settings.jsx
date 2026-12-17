@@ -187,7 +187,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   // Name-and-password sign-in, where the instance offers it (#118).
   const config = useStore(s => s.config)
   // Stored progress photos (api/photos.js, views/Body.jsx), where the instance keeps them.
-  const photosOn = !!user && config?.photos === true
+  const photosOn = !!user && (config?.photos === true || config?.media?.days === true)
   const pwOn = passwordOn(config)
   // The server's community library (views/Community.jsx), where it has one and the module is on.
   const community = useStore(st => libraryOn(st.config, st.user) && isOn(st.S, 'community'))
@@ -1319,6 +1319,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           tape measurements with their trend, stored photos, and the Apple Health Shortcut that
           delivers weigh-ins and measurements — next to Health Connect, the other health bridge. */}
       <Section>
+        {on('body') && <Row icon="camera" iconTint="var(--teal)" title={t('Progress photos')} accessory="chevron" onClick={() => nav('/progress-photos', { state: { from: '/settings/data' } })} />}
         <Row icon="person" iconTint="var(--teal)" title={t('Body profile')} subtitle={t('Height, age, measurements, Apple Health.')}
           accessory="chevron" onClick={() => nav('/body')} />
       </Section>

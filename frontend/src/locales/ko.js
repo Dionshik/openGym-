@@ -1,5 +1,6 @@
 // Korean UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Photo import incomplete. Your originals are still on the server.": "사진을 모두 가져오지 못했습니다. 원본은 서버에 있습니다.",
   "Route Gemini through Xray": "Xray를 통해 Gemini 연결",
   "Test Gemini": "Gemini 테스트",
   "Choose AI for this request": "이 요청에 사용할 AI 선택",

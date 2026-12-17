@@ -177,6 +177,9 @@ export default function PhotoCompare({ photos, close, toast }) {
           </div>)}
     </div>
     <div className="pcmp-foot">
+      {two && first.weight && last.weight && <div className="row between small" dir="ltr">
+        <span>{first.weight}</span><span>{last.weight}</span>
+      </div>}
       {two && <Segmented value={mode} onChange={setMode}
         options={[{ value: 'slider', label: t('Slider') }, { value: 'side', label: t('Side by side') }]} />}
       {/* The slider has no zoom, so no hint there. */}

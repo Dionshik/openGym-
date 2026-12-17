@@ -1,5 +1,6 @@
 // Lithuanian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Photo import incomplete. Your originals are still on the server.": "Nuotraukų importas nebaigtas. Originalai liko serveryje.",
   "Route Gemini through Xray": "Jungtis prie Gemini per Xray",
   "Test Gemini": "Tikrinti Gemini",
   "Choose AI for this request": "Pasirinkite DI šiai užklausai",

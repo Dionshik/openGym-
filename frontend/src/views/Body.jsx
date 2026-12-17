@@ -77,6 +77,7 @@ export default function Body() {
   // come after the replace, not before.
   const loc = useLocation()
   const user = useStore(s => s.user), config = useStore(s => s.config), ready = useStore(s => s.ready)
+  const unified = !user || config?.media?.days === true
   const canPhoto = photosAvailable({ config, user, demo: DEMO })
   const pendingDo = useRef(null)
   useEffect(() => {
@@ -87,11 +88,12 @@ export default function Body() {
     // Whether this instance stores photos is known only once its config has loaded — on a cold
     // start that is after this screen first renders. Wait for it; drop the action if the answer
     // is no.
+    if (todo === 'photo' && user && unified) { pendingDo.current = null; nav('/progress-photos', { replace: true }); return }
     if (todo === 'photo' && !canPhoto) { if (ready) pendingDo.current = null; return }
     pendingDo.current = null
     const open = { weigh: bwSheet, measure: measureSheet, photo: addBodyPhotoSheet }[todo]
     if (open) open()
-  }, [loc.search, canPhoto, ready])
+  }, [loc.search, canPhoto, ready, unified, user])
 
   return <div className="narrow">
     <div className="hdr">
@@ -154,7 +156,9 @@ export default function Body() {
       </>}
     </div>
 
-    <BodyPhotos />
+    {unified ? <Section>
+      <Row icon="camera" title={t('Progress photos')} accessory="chevron" onClick={() => nav('/progress-photos', { state: { from: '/body' } })} />
+    </Section> : <BodyPhotos />}
     <HealthConnect />
     <CoachSharing />
   </div>

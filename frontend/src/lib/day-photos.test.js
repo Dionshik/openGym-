@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { dayPhotosOf, readDayPhoto, addDayPhoto, removeDayPhoto, restoreDayPhoto, serverTakesDayPhotos, fileProgressPhoto, workoutOn, moveProgressPhoto } from './day-photos.js'
 import { referencedHashes, referencedFiles, WORKOUT_MEDIA_MAX } from './media-refs.js'
-import { mergeStates, STAMPED_MAPS } from './sync-merge.ts'
+import { mergeStates, STAMPED_MAPS, localExtras } from './sync-merge.ts'
 
 /* Progress photos filed under a day (#557): an optional per-photo map beside the workouts, merged
    like day notes, its files kept like every other photo's. */
@@ -142,4 +142,25 @@ describe('moving a photo to another day', () => {
     expect(moveProgressPhoto(S, { d: '2026-10-02', m: { hash: 'x' }, day: true }, '2026-10-01')).toBe('invalid')
     expect(S).toEqual(before)
   })
+})
+
+it('keeps pose and privacy through date changes, deletion and undo', () => {
+  const m = { ...photo(H(6)), pose: 'back', privateProgress: true }
+  const state = { workouts: [{ id: 'w1', d: '2025-01-02', start: 10 }] }
+  addDayPhoto(state, '2025-01-01', m)
+  const entry = state.dayPhotos[m.hash]
+  removeDayPhoto(state, m.hash)
+  restoreDayPhoto(state, m.hash, entry)
+  expect(dayPhotosOf(state)[0].m).toMatchObject({ pose: 'back', privateProgress: true })
+  expect(moveProgressPhoto(state, { ...dayPhotosOf(state)[0], day: true }, '2025-01-02')).toBe('workout')
+  expect(state.workouts[0].media[0]).toMatchObject({ pose: 'back', privateProgress: true })
+})
+
+it('counts signed-out photos for adoption even with no workouts, excluding tombstones', () => {
+  const S = {}
+  addDayPhoto(S, '2026-10-01', photo(H(3)))
+  expect(localExtras(S, null).photos).toBe(1)
+  expect(localExtras(S, S).photos).toBeUndefined()
+  removeDayPhoto(S, H(3))
+  expect(localExtras(S, null).photos).toBeUndefined()
 })

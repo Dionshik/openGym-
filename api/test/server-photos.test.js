@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import net from 'node:net';
+import { boundPort } from './helpers.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -23,9 +23,6 @@ const mintSession = uid => {
 };
 const ADMIN = 'u_adm_1', ANN = 'u_ann_1', BOB = 'u_bob_1';
 const as = uid => ({ Cookie: `gymsid=${mintSession(uid)}`, 'Content-Type': 'application/json', Origin: ORIGIN });
-const freePort = () => new Promise(r => {
-  const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); });
-});
 const today = () => new Date().toISOString().slice(0, 10);
 
 async function startServer(t) {
@@ -36,21 +33,16 @@ async function startServer(t) {
     creds: [], subs: [], invites: []
   }));
   fs.writeFileSync(path.join(dataDir, `state-${ANN}.json`), JSON.stringify({ unit: 'kg', workouts: [], _rev: 3 }));
-  const port = await freePort();
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, ORIGIN, RP_ID: 'localhost' }
+    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, RP_ID: 'localhost' }
   });
-  const h = { api: `http://127.0.0.1:${port}`, log: '', dataDir };
+  const h = { log: '', dataDir };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
-  let up = false;
-  for (let i = 0; i < 100 && !up; i++) {
-    try { up = (await fetch(`${h.api}/api/health`)).ok; } catch { /* not up yet */ }
-    if (!up) await new Promise(r => setTimeout(r, 100));
-  }
-  assert.ok(up, `server never came up:\n${h.log}`);
+  const port = await boundPort(child, () => h.log);
+  h.api = 'http://127.0.0.1:' + port;
   h.req = async (method, route, { uid, body, headers } = {}) => {
     const r = await fetch(h.api + route, { method, headers: { ...(uid ? as(uid) : { 'Content-Type': 'application/json' }), ...(headers || {}) }, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
     let data = null;
@@ -208,4 +200,95 @@ test('an account\'s photos leave with the account', async t => {
   assert.equal(fs.existsSync(h.dir(ANN)), false);
   assert.equal((await h.raw('/api/photo?id=' + bobs, { uid: BOB })).status, 200, 'bob keeps his');
   assert.equal(h.stackFrames(), 0, h.log);
+});
+
+test('import body photos to the private day gallery with durable, per-account receipts', async t => {
+  const h = await startServer(t);
+  await h.on();
+  const post = (uid = ANN, account = ANN, offset = 0) => h.req('POST', '/api/photos/import-progress',
+    { uid, headers: { 'X-OpenGym-Account': account }, body: { offset } });
+  const a = (await h.upload(ANN, { d: '2025-02-02', pose: 'side', thumb: b64(jpeg({ body: 10 })) })).body.photo;
+  await h.upload(ANN, { d: a.d, pose: 'side' });
+  await h.upload(ANN, { kind: 'meal', image: b64(jpeg({ body: 321 })) });
+  const b = (await h.upload(ANN, { d: '2025-02-03', pose: 'flex', image: b64(webp()) })).body.photo;
+  const source = path.join(h.dir(ANN), a.id + '.jpg');
+  const bytes = fs.readFileSync(source);
+  const hash = crypto.createHash('sha256').update(bytes).digest('hex');
+  assert.equal((await h.req('GET', '/api/config', { uid: ANN })).body.progressImport, true);
+  assert.equal((await h.req('GET', '/api/config', { uid: BOB })).body.progressImport, undefined);
+  assert.equal((await post(BOB)).status, 409);
+  assert.equal((await post(null)).status, 401);
+  assert.equal((await post(BOB, BOB)).body.added, 0);
+  assert.deepEqual((await post()).body, { added: 2, existing: 1, failed: 0, more: false });
+  const { state, rev } = (await h.req('GET', '/api/data', { uid: ANN })).body;
+  assert.equal(rev, 4);
+  assert.equal(state.unit, 'kg');
+  assert.equal(Object.keys(state.dayPhotos).length, 2);
+  const p = state.dayPhotos[hash];
+  assert.equal(p.d, a.d);
+  assert.equal(p.m.at, a.at);
+  assert.equal(p.m.pose, 'side');
+  assert.equal(p.m.privateProgress, true);
+  assert.ok(p._ts > 0);
+  assert.equal(Object.values(state.dayPhotos).find(o => o.d === b.d).m.pose, 'flex');
+  assert.equal((await h.raw('/api/media/' + p.m.poster.hash, { uid: ANN })).status, 200);
+  assert.deepEqual((await h.raw('/api/media/' + hash, { uid: ANN })).buf, bytes);
+  for (const uid of [ADMIN, BOB]) assert.equal((await h.raw('/api/media/' + hash, { uid })).status, 404);
+  assert.deepEqual(fs.readFileSync(source), bytes);
+  assert.equal((await h.req('GET', '/api/photos', { uid: ANN })).body.items.filter(x => x.kind === 'meal').length, 1);
+  assert.equal((await post()).body.added, 0);
+  assert.equal((await h.req('GET', '/api/data/rev', { uid: ANN })).body.rev, rev);
+  assert.equal((await h.req('GET', '/api/config', { uid: ANN })).body.progressImport, undefined);
+  const { progressPhotos } = await import('../trainers/projections.js');
+  assert.deepEqual(progressPhotos(state), []);
+  state.dayPhotos[hash] = { _ts: p._ts + 1 };
+  const saved = await h.req('PUT', '/api/data', { uid: ANN, body: { state, baseRev: rev } });
+  assert.equal(saved.status, 200);
+  assert.equal((await post()).body.added, 0);
+  assert.equal((await h.req('GET', '/api/data', { uid: ANN })).body.state.dayPhotos[hash]?.m, undefined);
+});
+
+test('missing files and interrupted transfers can be retried without losing photos or changing meal data', async t => {
+  const h = await startServer(t);
+  await h.on();
+  const post = (offset = 0) => h.req('POST', '/api/photos/import-progress',
+    { uid: ANN, headers: { 'X-OpenGym-Account': ANN }, body: { offset } });
+  const a = (await h.upload(ANN)).body.photo;
+  const source = path.join(h.dir(ANN), a.id + '.jpg');
+  fs.renameSync(source, source + '.away');
+  for (let i = 0; i < 21; i++) await h.upload(ANN, { image: b64(jpeg({ body: i + 99 })) });
+  await h.req('POST', '/api/admin/extras', { uid: ADMIN, body: { photos: { enabled: false } } });
+  assert.deepEqual((await post()).body, { added: 19, existing: 0, failed: 1, more: true });
+  assert.equal((await post(1)).body.added, 2);
+  assert.equal((await post()).body.failed, 1);
+  fs.renameSync(source + '.away', source);
+  assert.equal((await post()).body.added, 1);
+  const state = (await h.req('GET', '/api/data', { uid: ANN })).body.state;
+  assert.equal(Object.keys(state.dayPhotos).length, 22);
+  fs.unlinkSync(path.join(h.dir(ANN), 'progress-import.json'));
+  assert.equal((await post()).body.existing, 20);
+  assert.equal((await post()).body.existing, 2);
+  assert.equal((await h.req('GET', '/api/data/rev', { uid: ANN })).body.rev, state._rev);
+});
+
+test('a photo-only profile can import, and an unreadable profile is left intact until recovery', async t => {
+  const h = await startServer(t);
+  await h.on();
+  const post = uid => h.req('POST', '/api/photos/import-progress', { uid, headers: { 'X-OpenGym-Account': uid }, body: {} });
+  await h.upload(BOB);
+  assert.equal((await post(BOB)).body.added, 1);
+  const remote = (await h.req('GET', '/api/data', { uid: BOB })).body;
+  assert.equal(Object.keys(remote.state.dayPhotos).length, 1);
+  assert.equal(remote.rev, 1);
+  await h.upload(ANN);
+  const file = path.join(h.dataDir, 'state-' + ANN + '.json');
+  const original = fs.readFileSync(file);
+  for (const damaged of ['{', '[]']) {
+    fs.writeFileSync(file, damaged);
+    assert.equal((await post(ANN)).status, 503);
+    assert.equal(fs.readFileSync(file, 'utf8'), damaged);
+    assert.equal(fs.existsSync(path.join(h.dir(ANN), 'progress-import.json')), false);
+  }
+  fs.writeFileSync(file, original);
+  assert.equal((await post(ANN)).body.added, 1);
 });

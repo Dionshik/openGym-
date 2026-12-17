@@ -349,7 +349,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <p class="api-facts">
     <span>OpenAPI 3.1.0</span>
     <span>openGym v1.4.6</span>
-    <span>218 endpoints</span>
+    <span>219 endpoints</span>
     <span>AGPL-3.0-or-later</span>
   </p>
 
@@ -448,7 +448,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <div class="ptab">
   <div class="prow rrow">
     <span class="r-code s2">200</span>
-    <span class="p-desc">Instance flags, plus the Coach block for a signed-in caller.<span class="r-sig">{ invite_only: boolean, allow_guest: boolean, signed_in: boolean, gzip_body: boolean, coach: object | null, password_login: always true, oidc: object, default_lang: string, media: <a href="#schema-MediaConfig">MediaConfig</a>, pool: boolean, food: object, health: boolean, photos: boolean, integrations: object }</span></span>
+    <span class="p-desc">Instance flags, plus the Coach block for a signed-in caller.<span class="r-sig">{ invite_only: boolean, allow_guest: boolean, signed_in: boolean, gzip_body: boolean, coach: object | null, password_login: always true, oidc: object, default_lang: string, media: <a href="#schema-MediaConfig">MediaConfig</a>, pool: boolean, food: object, health: boolean, progressImport: boolean, photos: boolean, integrations: object }</span></span>
   </div>
     </div>
   </div>
@@ -3438,6 +3438,56 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <h2>Photos</h2>
   <p class="sub">Stored photos: a member's own pictures of their body and their meals, as files on the server. Off until an admin turns it on. Every route is scoped to the caller; none serves one member's photos to another, or to an admin. Separate from <code>media</code> (the photos and videos on a workout or a custom exercise)</p>
   <div class="eps">
+
+<details class="ep" id="op-importProgressPhotos">
+  <summary>
+    <span class="m post">POST</span>
+    <span class="ep-path"><code>/api/photos/import-progress</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum">Import up to 20 private progress photos into the signed-in member's day gallery</span>
+  </summary>
+  <div class="ep-body">
+<p>Preserves originals and skips meal photos. Retryable. The offset skips earlier failures among the remaining entries.</p>
+    <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
+<p class="ep-h">Query parameters</p><div class="ptab">
+  <div class="prow">
+    <span class="p-name">X-OpenGym-Account <span class="p-hint">(header)</span><em class="p-req" title="required">required</em></span>
+    <span class="p-type">string</span>
+    <span class="p-desc"></span>
+  </div>
+</div>
+<p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
+  <div class="prow">
+    <span class="p-name">offset</span>
+    <span class="p-type">integer <span class="p-hint">(0&ndash;, default 0)</span></span>
+    <span class="p-desc"></span>
+  </div>
+</div>
+    <p class="ep-h">Responses</p>
+    <div class="ptab">
+  <div class="prow rrow">
+    <span class="r-code s2">200</span>
+    <span class="p-desc">Progress for this batch.<span class="r-sig">{ added: integer, existing: integer, failed: integer, more: boolean, quota: boolean }</span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">401</span>
+    <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">403</span>
+    <span class="p-desc">Media uploads disabled.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">409</span>
+    <span class="p-desc">Account mismatch.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s5">503</span>
+    <span class="p-desc">State or index unavailable.</span>
+  </div>
+    </div>
+  </div>
+</details>
 
 <details class="ep" id="op-photosList">
   <summary>

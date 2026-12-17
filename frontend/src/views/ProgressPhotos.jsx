@@ -16,14 +16,17 @@
 // themselves on a server that allows personal media (api/library/config.js), and the comparison
 // picture only goes where the person sends it from the share sheet.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, tn } from '../lib/i18n.js'
-import { fmtDate, todayISO } from '../lib/format.ts'
+import { fmtDate, todayISO, fmtNum } from '../lib/format.ts'
 import { workoutMediaOf } from '../lib/media-refs.js'
 import { removeWorkoutMedia, restoreWorkoutMedia } from '../lib/workout-media.js'
 import { dayPhotosOf, removeDayPhoto, restoreDayPhoto, serverTakesDayPhotos, fileProgressPhoto, moveProgressPhoto } from '../lib/day-photos.js'
+import { api } from '../lib/api.js'
+import { POSES, nearestWeight } from '../lib/photos.js'
+import BodyPhotos from '../components/BodyPhotos.jsx'
 import { photoDateOfFile } from '../lib/photo-date.js'
 import { photoNudge, monthGroups, photoCounts } from '../lib/photo-gallery.js'
 import { byDate, COMPARE_MAX } from '../lib/photo-compare.js'
@@ -38,6 +41,57 @@ import Icon from '../components/Icon.jsx'
 import Heatmap from '../components/Heatmap.jsx'
 import PhotoCamera from '../components/PhotoCamera.jsx'
 import PhotoCompare from '../components/PhotoCompare.jsx'
+
+const poseName = {
+  front: () => t('Front view'), side: () => t('Side view'), back: () => t('Back view'), flex: () => t('Flexed')
+}
+
+function PoseFilter({ pose, choose }) {
+  return <div className="chips pp-poses">
+    {['', ...POSES].map(key => <button key={key} type="button" className={'chip' + (pose === key ? ' on' : '')}
+      aria-pressed={pose === key} onClick={() => choose(key)}>{key ? poseName[key]() : t('All')}</button>)}
+  </div>
+}
+
+// Each batch commits on the server. The normal sync path reconciles other devices'
+// changes. A retry or a second tab can only pick up entries without a receipt.
+function useProgressImport(uid, pending) {
+  const [attempt, retry] = useState(0)
+  const [status, setStatus] = useState(null)
+  useEffect(() => {
+    if (!uid || !pending) { setStatus(null); return }
+    let stopped = false
+    const current = () => !stopped && useStore.getState().user?.id === uid
+    const run = async () => {
+      setStatus('busy')
+      let failed = 0, added = 0, quota = false
+      try {
+        let more
+        do {
+          const result = await api('/api/photos/import-progress', {
+            method: 'POST', headers: { 'X-OpenGym-Account': uid }, body: JSON.stringify({ offset: failed })
+          })
+          if (!current()) return
+          added += result.added
+          failed += result.failed
+          quota ||= result.quota
+          more = result.more
+        } while (more)
+        const sync = await useStore.getState().syncNow()
+        if (!current()) return
+        if (sync?.lastError || sync?.held || sync?.offline || sync?.auth) throw new Error('sync failed')
+        setStatus(quota ? 'quota' : failed ? 'failed' : null)
+        if (added) toast(tn('{0} photo added', '{0} photos added', added))
+        if (!failed) useStore.getState().refreshConfig()
+      } catch {
+        if (current()) setStatus('failed')
+      }
+    }
+    run()
+    return () => { stopped = true }
+  }, [uid, pending, attempt])
+  return { status, retry: () => retry(n => n + 1) }
+}
 
 const toast = m => useUI.getState().toast(m)
 
@@ -93,6 +147,8 @@ export function daysBetween(a, b) {
 // moveProgressPhoto), and the viewer closes, since the photo may now be another entry.
 export function PhotoView({ p, close }) {
   const [asking, setAsking] = useState(false)
+  const state = useStore(s => s.S)
+  const weight = nearestWeight(state, p.d)
   const remove = () => {
     const st = useStore.getState()
     if (p.day) {
@@ -138,6 +194,9 @@ export function PhotoView({ p, close }) {
       <button type="button" className="iconbtn" aria-label={t('Remove')} onClick={() => setAsking(a => !a)}><Icon name="trash" /></button>
     </div>
     <div className="mviewer-stage"><MediaView m={p.m} cls="exmedia viewer" /></div>
+    {(p.m.pose || weight) && <div className="pp-info">
+      {[poseName[p.m.pose]?.(), weight && (fmtNum(weight.w) + ' ' + state.unit + ' · ' + fmtDate(weight.d))].filter(Boolean).join(' · ')}
+    </div>}
     {asking && <div className="mviewer-ask">
       <div className="mviewer-ask-t">{t('Remove this photo or video?')}</div>
       <div className="mviewer-ask-b">
@@ -154,7 +213,11 @@ function openPhotoView(p) {
 
 /** Opens the comparison of two to nine progressPhotosOf() entries, oldest first whatever the order given. */
 export function openProgressCompare(...list) {
-  const photos = byDate(list.flat().filter(Boolean)).slice(0, COMPARE_MAX)
+  const S = useStore.getState().S
+  const photos = byDate(list.flat().filter(Boolean)).slice(0, COMPARE_MAX).map(p => {
+    const weight = nearestWeight(S, p.d)
+    return weight ? { ...p, weight: fmtNum(weight.w) + ' ' + S.unit } : p
+  })
   if (photos.length < 2) return
   useUI.getState().openSheet(close => <PhotoCompare photos={photos} close={close} toast={toast} />, { kind: 'viewer' })
 }
@@ -235,9 +298,13 @@ function nudgeLine(nudge) {
 
 export default function ProgressPhotos() {
   const nav = useNavigate()
+  const origin = useLocation().state?.from
+  const back = ['/body', '/settings/data'].includes(origin) ? origin : '/stats'
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
-  const photos = useMemo(() => progressPhotosOf(S), [S.workouts, S.dayPhotos])
+  const [pose, setPose] = useState('')
+  const allPhotos = useMemo(() => progressPhotosOf(S), [S.workouts, S.dayPhotos])
+  const photos = useMemo(() => pose ? allPhotos.filter(p => p.m.pose === pose) : allPhotos, [allPhotos, pose])
   const months = useMemo(() => monthGroups(photos), [photos])
   const counts = useMemo(() => photoCounts(photos), [photos])
   const [comparing, setComparing] = useState(false)
@@ -263,6 +330,8 @@ export default function ProgressPhotos() {
   const user = useStore(s => s.user)
   const config = useStore(s => s.config)
   const canDay = serverTakesDayPhotos(user, config)
+  const ready = useStore(s => s.ready)
+  const migration = useProgressImport(user?.id, ready && config?.progressImport)
   // Several photos at once (#557), each with its own day (#940); see AddPhotosSheet.
   const onFiles = async ev => {
     const files = [...(ev.target.files || [])].slice(0, MAX_AT_ONCE)
@@ -275,9 +344,10 @@ export default function ProgressPhotos() {
     const n = { added: 0, noRoom: 0 }
     for (const it of items) {
       const got = await pick(it.file)
+      if (useStore.getState().user?.id !== user?.id) return
       if (!got) continue
       let res
-      update(s => { res = fileProgressPhoto(s, it.d, got, { canDay }) })
+      update(s => { res = fileProgressPhoto(s, it.d, pose ? { ...got, pose } : got, { canDay }) })
       if (res === 'workout' || res === 'day') n.added++
       else if (res === 'no-room') n.noRoom++
     }
@@ -296,11 +366,20 @@ export default function ProgressPhotos() {
 
   const firstOfDay = new Set()
   return <>
-    <div className="hdr"><button className="iconbtn" data-back="/stats" onClick={() => nav('/stats')} aria-label={t('Stats')}><Icon name="chevronLeft" /></button>
+    <div className="hdr"><button className="iconbtn" data-back={back} onClick={() => nav(back)} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{t('Progress photos')}</h1>
         <div className="sub">{tn('{0} photo', '{0} photos', photos.length)}</div></div>
     </div>
 
+    {migration.status === 'busy' && <p role="status">{t('Loading…')}</p>}
+    {['failed', 'quota'].includes(migration.status) && <>
+      <div className="card" role="alert">
+        <p>{migration.status === 'quota' ? t('Your space for photos and videos is full.') : t('Photo import incomplete. Your originals are still on the server.')}</p>
+        <Button onClick={migration.retry}>{t('Try again')}</Button>
+      </div>
+      {config?.photos && <BodyPhotos archiveOnly />}
+    </>}
+    {!comparing && <PoseFilter pose={pose} choose={setPose} />}
     {nudge && <div className={'pp-nudge' + (nudge.kind === 'today' ? ' done' : '')}>
       <Icon name={nudge.kind === 'today' ? 'checkCircle' : 'camera'} /><span>{nudgeLine(nudge)}</span>
     </div>}
@@ -335,9 +414,9 @@ export default function ProgressPhotos() {
       {picked.length < 2 ? t('Pick two or more photos, up to {0}.', COMPARE_MAX) : tn('{0} photo picked.', '{0} photos picked.', picked.length)}
     </div>}
 
-    {!photos.length
+    {!photos.length && !migration.status
       ? <div className="empty"><div className="ico"><Icon name="image" /></div>
-          {t('No progress photos yet. Take one now, or add one for any day before.')}
+          {pose ? t('No progress photos yet.') : t('No progress photos yet. Take one now, or add one for any day before.')}
         </div>
       : <div ref={listRef}>{months.map(g => (
         <section key={g.month} className="pp-month">
@@ -354,6 +433,7 @@ export default function ProgressPhotos() {
                   onClick={() => (comparing ? toggle(p) : openPhotoView(p))}>
                   <CustomThumb ex={{ custom: true, media: p.m }} />
                   <span className="pp-pill pp-tile-date">{fmtDate(p.d)}</span>
+                  {!comparing && p.m.pose && <span className="pp-pill pp-pose">{poseName[p.m.pose]()}</span>}
                   {at >= 0 && <span className="pp-check">{at + 1}</span>}
                 </button>
               )

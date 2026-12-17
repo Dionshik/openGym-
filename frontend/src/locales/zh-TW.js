@@ -1,4 +1,5 @@
 export default {
+  "Photo import incomplete. Your originals are still on the server.": "相片尚未全部匯入。原始檔仍保留在伺服器上。",
   "Route Gemini through Xray": "透過 Xray 連線至 Gemini",
   "Test Gemini": "測試 Gemini",
   "Choose AI for this request": "選擇本次請求使用的 AI",

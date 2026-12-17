@@ -85,6 +85,7 @@
  * device that came back online after any time away brought back every workout, routine, custom
  * exercise, weigh-in or favourite the other device had removed meanwhile.
  */
+import { normalizeMediaRef } from './media-refs.js'
 import { beatsWeight } from './exercises.ts'
 import { bestWeightForEntry } from './history.ts'
 import { convertStateUnit, convertBodyWeight } from './units.js'
@@ -1354,6 +1355,16 @@ export function stampCustomEx(prev: SyncEntry[] | null | undefined = [], next: S
 /** stampCustomEx for any list of entries with ids: equipment profiles, gym cards. */
 export function stampEntries(prev: SyncEntry[] | null | undefined = [], next: SyncEntry[] | null | undefined = [], now: number = Date.now()): SyncEntry[] | null | undefined { return stampCustomEx(prev, next, now) }
 
+// A device may have taken progress photos without logging a workout. Cleared
+// entries carry only a stamp and must not trigger the sign-in question.
+export function newDayPhotos(local?: SyncDoc | null, server?: SyncDoc | null): number {
+  const saved = isMap(server?.dayPhotos) ? server.dayPhotos : {}
+  const entries = isMap(local?.dayPhotos) ? local.dayPhotos : {}
+  return Object.entries(entries).filter(([hash, p]) =>
+    !(hash in saved) && isMap(p) && p.d && normalizeMediaRef(p.m)?.hash === hash
+  ).length
+}
+
 // What `local` holds that `server` does not: the workouts, weigh-ins, diary rows and measurements
 // a device logged while it was signed out, and the custom exercises they use. Sign-in asks about these before the server's
 // profile replaces the local copy; zero of each means there is nothing to ask about.
@@ -1382,6 +1393,7 @@ export function localExtras(local: SyncDoc | null | undefined, server: SyncDoc |
     keysNew('week') + keysNew('dayPlan') + keysNew('dayPlanIds') + keysNew('exNotes') + keysNew('exAliases') + keysNew('exShownName') + keysNew('programmes')
   // The food diary rows, and the measurement days, on their own as well: a device that only kept
   // a diary or took measurements while signed out is asked in those words (askAddDeviceData).
+  const photos = newDayPhotos(local, server)
   const food = nutritionExtras(local?.nutrition, server?.nutrition)
   const measurements = list(local?.measurements).filter(e => e && e.d != null && !measured.has(e.d)).length
   return {
@@ -1390,6 +1402,7 @@ export function localExtras(local: SyncDoc | null | undefined, server: SyncDoc |
     customEx: list(local?.customEx).filter(e => e && !ex.has(e.id)).length,
     ...(routines ? { routines } : {}),
     ...(setup ? { setup } : {}),
+    ...(photos ? { photos } : {}),
     ...(food ? { food } : {}),
     ...(measurements ? { measurements } : {}),
   }

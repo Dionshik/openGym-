@@ -1,5 +1,6 @@
 // Bengali UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Photo import incomplete. Your originals are still on the server.": "ছবি আমদানি অসম্পূর্ণ। মূল ছবিগুলি সার্ভারে আছে।",
   "Route Gemini through Xray": "Xray দিয়ে Gemini ব্যবহার করুন",
   "Test Gemini": "Gemini পরীক্ষা করুন",
   "Choose AI for this request": "এই অনুরোধের জন্য এআই বেছে নিন",

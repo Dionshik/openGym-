@@ -1,5 +1,6 @@
 // Turkish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Photo import incomplete. Your originals are still on the server.": "Fotoğraflar tamamen aktarılamadı. Orijinaller sunucuda duruyor.",
   "Route Gemini through Xray": "Gemini’ye Xray üzerinden bağlan",
   "Test Gemini": "Gemini’yi test et",
   "Choose AI for this request": "Bu istek için yapay zekâ seç",

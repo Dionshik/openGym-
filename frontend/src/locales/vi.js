@@ -1,5 +1,6 @@
 // Vietnamese UI strings. Generated for openGym.
 export default {
+  "Photo import incomplete. Your originals are still on the server.": "Chưa nhập hết ảnh. Ảnh gốc vẫn còn trên máy chủ.",
   "Route Gemini through Xray": "Kết nối Gemini qua Xray",
   "Test Gemini": "Kiểm tra Gemini",
   "Choose AI for this request": "Chọn AI cho yêu cầu này",

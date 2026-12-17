@@ -82,6 +82,10 @@ export function normalizeMediaRef(ref) {
   if (poster) out.poster = poster
   out.at = typeof ref.at === 'number' && Number.isFinite(ref.at) && ref.at > 0 ? Math.round(ref.at) : 0
   if (ref.local === true) out.local = true
+  if (ref.kind === 'image') {
+    if (['front', 'side', 'back', 'flex'].includes(ref.pose)) out.pose = ref.pose
+    if (ref.privateProgress === true) out.privateProgress = true
+  }
   return out
 }
 

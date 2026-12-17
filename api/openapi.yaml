@@ -412,6 +412,9 @@ paths:
                     description: >-
                       Signed-in callers only: present (true) only where an admin switched the
                       Apple Health ingest on (`/api/healthkit*`).
+                  progressImport:
+                    type: boolean
+                    description: The signed-in member has legacy body photos to import.
                   photos:
                     type: boolean
                     description: >-
@@ -4307,6 +4310,42 @@ paths:
         '403': { description: 'Switched off on this instance.', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '413': { description: 'Body over 64 KB.', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '429': { description: 'Too many deliveries from this token, or too many bad tokens instance-wide.', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /api/photos/import-progress:
+    post:
+      tags: [photos]
+      operationId: importProgressPhotos
+      summary: Import up to 20 private progress photos into the signed-in member's day gallery
+      description: Preserves originals and skips meal photos. Retryable. The offset skips earlier failures among the remaining entries.
+      parameters:
+        - in: header
+          name: X-OpenGym-Account
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                offset: { type: integer, minimum: 0, default: 0 }
+      responses:
+        '200':
+          description: Progress for this batch.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  added: { type: integer }
+                  existing: { type: integer }
+                  failed: { type: integer }
+                  more: { type: boolean }
+                  quota: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: Media uploads disabled. }
+        '409': { description: Account mismatch. }
+        '503': { description: State or index unavailable. }
 
   /api/photos:
     get:

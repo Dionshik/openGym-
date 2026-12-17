@@ -1,5 +1,6 @@
 // Hindi UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Photo import incomplete. Your originals are still on the server.": "फ़ोटो आयात अधूरा है। मूल फ़ोटो सर्वर पर हैं।",
   "Route Gemini through Xray": "Gemini को Xray के ज़रिए कनेक्ट करें",
   "Test Gemini": "Gemini जाँचें",
   "Choose AI for this request": "इस अनुरोध के लिए एआई चुनें",

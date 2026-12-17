@@ -4,6 +4,7 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  "Photo import incomplete. Your originals are still on the server.": "Importação de fotos incompleta. Os originais continuam no servidor.",
   "Route Gemini through Xray": "Conectar o Gemini via Xray",
   "Test Gemini": "Testar o Gemini",
   "Choose AI for this request": "Escolha a IA para esta solicitação",

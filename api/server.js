@@ -572,9 +572,11 @@ function tickCustomReminders(user) {
 // it, so the change wins the member's devices' merge like one from a second device), then stampPut
 // joins the records and the document goes in one revision further. The devices see the new revision
 // on their next check (every half minute) and merge it. `skipIf(result)` true leaves the file alone.
-// A profile with no document on the server yet is refused: there is nothing of theirs to merge into.
-function writeStateAs(uid, fn, { skipIf = null } = {}) {
-  const cur = readStateStrict(uid);
+// Only a photo import may initialise an absent profile. An unreadable profile is always refused.
+function writeStateAs(uid, fn, { skipIf = null, photoImport = false } = {}) {
+  let cur = readStateStrict(uid);
+  if (photoImport && cur === null && !fs.existsSync(stateFile(uid))) cur = {};
+  if (photoImport && (!cur || typeof cur !== 'object' || Array.isArray(cur))) throw new Error('invalid profile');
   if (cur === UNREADABLE) throw new OrgError(503, 'state-unreadable', 'that profile cannot be read right now');
   if (!cur) throw new OrgError(409, 'not-synced', 'they have not synced this profile with the server yet');
   const next = JSON.parse(JSON.stringify(cur));
@@ -588,7 +590,9 @@ function writeStateAs(uid, fn, { skipIf = null } = {}) {
   next._wids = [...(Array.isArray(cur._wids) ? cur._wids : []), ...(cur._wid ? [cur._wid] : [])].filter(x => typeof x === 'string').slice(-WID_KEEP);
   next._wid = crypto.randomBytes(8).toString('hex');
   delete next.active;
-  atomicWrite(stateFile(uid), JSON.stringify(next));
+  const serialized = JSON.stringify(next);
+  if (photoImport && Buffer.byteLength(serialized) > MAX_BODY) throw new Error('photo import exceeds profile limit');
+  atomicWrite(stateFile(uid), serialized);
   stateCache.delete(uid);
   stateSummaries.delete(uid);
   if (MEDIA_ON) { try { MEDIA.noteState(uid, next); } catch (e) { console.error('media noteState', e); } }
@@ -2702,7 +2706,8 @@ const routes = {
     // The shared exercise pool, the food lookup, the Health ingest and stored photos are
     // signed-in features too (the app offers none of them without a user), so their flags ride
     // in the same signed-in part of the answer.
-    const signedIn = !!readSession(req);
+    const account = readSession(req);
+    const signedIn = !!account;
     json(res, 200, {
       invite_only: INVITE_ONLY, allow_guest: ALLOW_GUEST,
       // Whether this request came with a session GET /api/me would accept (the same check). The
@@ -2734,6 +2739,7 @@ const routes = {
       ...(signedIn && food.enabled() ? { food: food.publicConfig() } : {}),
       ...(signedIn && health.enabled() ? { health: true } : {}),
       ...(signedIn && photos.enabled() ? { photos: true } : {}),
+      ...(account && MEDIA_ON && photos.hasProgressImport(account.id) ? { progressImport: true } : {}),
       // The community library: only to a session and only with LIBRARY=on.
       ...(LIBRARY.on && readSession(req) ? { shared: publicLibraryConfig(LIBRARY, currentConsent('library')) } : {}),
       // Which integrations this server offers (only to a session, like the Coach block). Absent
@@ -3811,6 +3817,19 @@ const routes = {
 
   /* ---------- stored photos: a member's own, and nobody else's ---------- */
   ...photos.routes({ json, send, readBody, readSession, audit }),
+  'POST /api/photos/import-progress': async (req, res) => {
+    const user = readSession(req);
+    if (!user) return json(res, 401, { error: 'not signed in' });
+    if (!MEDIA_ON) return json(res, 403, { error: 'media disabled' });
+    if (req.headers[ACCOUNT_HEADER] !== user.id) return json(res, 409, ACCOUNT_MISMATCH);
+    const { offset = 0 } = await readBody(req);
+    if (!Number.isSafeInteger(offset) || offset < 0) return json(res, 400, { error: 'invalid offset' });
+    try {
+      json(res, 200, photos.importProgress(user.id, MEDIA, writeStateAs, offset));
+    } catch {
+      json(res, 503, { error: 'Could not migrate progress photos. Originals are preserved.' });
+    }
+  },
 
   // The switches, for the dashboard. Each decides whether personal data crosses a boundary —
   // out to a food database, in from a phone's Health app, onto this server's disk as pictures —

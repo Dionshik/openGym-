@@ -1,5 +1,6 @@
 // Arabic UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Photo import incomplete. Your originals are still on the server.": "لم يكتمل استيراد الصور. تبقى الصور الأصلية على الخادم.",
   "Route Gemini through Xray": "توجيه Gemini عبر Xray",
   "Test Gemini": "اختبار Gemini",
   "Choose AI for this request": "اختر الذكاء الاصطناعي لهذا الطلب",

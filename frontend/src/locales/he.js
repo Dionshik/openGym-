@@ -1,5 +1,6 @@
 // Hebrew UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Photo import incomplete. Your originals are still on the server.": "ייבוא התמונות לא הושלם. המקור עדיין בשרת.",
   "Route Gemini through Xray": "חיבור Gemini דרך Xray",
   "Test Gemini": "בדיקת Gemini",
   "Choose AI for this request": "בחירת מודל לבקשה זו",

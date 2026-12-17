@@ -1,5 +1,6 @@
 // Indonesian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Photo import incomplete. Your originals are still on the server.": "Impor foto belum selesai. Foto asli masih ada di server.",
   "Route Gemini through Xray": "Hubungkan Gemini melalui Xray",
   "Test Gemini": "Uji Gemini",
   "Choose AI for this request": "Pilih AI untuk permintaan ini",

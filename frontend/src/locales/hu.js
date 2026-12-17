@@ -1,5 +1,6 @@
 // Hungarian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Photo import incomplete. Your originals are still on the server.": "A fényképek importálása hiányos. Az eredetik még a szerveren vannak.",
   "Route Gemini through Xray": "Gemini csatlakoztatása Xrayen keresztül",
   "Test Gemini": "Gemini tesztelése",
   "Choose AI for this request": "Válassz MI-t ehhez a kéréshez",

@@ -202,7 +202,7 @@ function stats(S, levels, today, weeks = 8) {
 /* ---------- progress photos ---------- */
 const HASH = /^[0-9a-f]{64}$/;
 const STILL = new Set(['image/jpeg', 'image/png', 'image/webp']);
-const stillRef = m => !!m && typeof m === 'object' && typeof m.hash === 'string' && HASH.test(m.hash) && STILL.has(m.mime);
+const stillRef = m => !!m && m.privateProgress !== true && typeof m === 'object' && typeof m.hash === 'string' && HASH.test(m.hash) && STILL.has(m.mime);
 const dims = m => ({ ...(num(m.width) > 0 ? { width: num(m.width) } : {}), ...(num(m.height) > 0 ? { height: num(m.height) } : {}) });
 /**
  * What the `photos` category covers, oldest first: stills filed under a day (dayPhotos, keyed by

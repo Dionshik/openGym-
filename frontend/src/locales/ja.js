@@ -1,5 +1,6 @@
 // Japanese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Photo import incomplete. Your originals are still on the server.": "写真の取り込みが完了していません。元の写真はサーバーに残っています。",
   "Route Gemini through Xray": "Xray 経由で Gemini に接続",
   "Test Gemini": "Gemini をテスト",
   "Choose AI for this request": "今回のリクエストに使うAIを選択",

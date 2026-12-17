@@ -213,12 +213,13 @@ export function askAddDeviceData(extras) {
   // A device that only kept a food diary or took measurements while signed out has no workouts
   // or routines to mention; asking about "0 workouts and 0 weigh-ins" would read as nothing to keep.
   const diary = !logged && !extras.routines && (extras.food || extras.measurements)
+  const photoCount = extras.photos ? t('Progress photos') + ' · ' + tn('{0} photo', '{0} photos', extras.photos) : ''
   return new Promise(resolve => confirmSheet({
     title: logged ? t('Add this device\'s workouts to your profile?')
-      : diary ? t('Add this device\'s entries to your profile?') : t('Add this device\'s plan to your profile?'),
-    message: logged ? addDeviceDataMessage(extras.workouts, extras.bodyweight)
+      : diary || extras.photos ? t('Add this device\'s entries to your profile?') : t('Add this device\'s plan to your profile?'),
+    message: [logged ? addDeviceDataMessage(extras.workouts, extras.bodyweight)
       : diary ? t('{0} food diary entries and {1} days of measurements were logged on this device while signed out. Add them to your profile, or keep the profile exactly as it is on the server.', extras.food || 0, extras.measurements || 0)
-        : addDeviceSetupMessage(extras.routines),
+        : extras.photos && !extras.routines && !extras.setup ? '' : addDeviceSetupMessage(extras.routines), photoCount].filter(Boolean).join('\n'),
     confirmText: t('Add them'), cancelText: t('Keep profile as is'),
     onConfirm: () => resolve(true), onCancel: () => resolve(false), locked: true
   }))

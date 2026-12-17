@@ -1,5 +1,6 @@
 // Swedish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Photo import incomplete. Your originals are still on the server.": "Fotoimporten är ofullständig. Originalen finns kvar på servern.",
   "Route Gemini through Xray": "Anslut Gemini via Xray",
   "Test Gemini": "Testa Gemini",
   "Choose AI for this request": "Välj AI för denna fråga",

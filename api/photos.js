@@ -160,6 +160,35 @@ export function createPhotos({ dataDir, atomicWrite, settings, now = () => Date.
   const indexOf = uid => path.join(dirOf(uid), 'index.json');
   const fileOf = (uid, item, thumb) => path.join(dirOf(uid), `${item.id}${thumb ? '.t' : ''}.${EXT[thumb ? item.tm : item.mime]}`);
 
+  // Keep the old index and files intact for rollback. The receipt is separate from
+  // profile sync: removing an imported photo must never make it reappear on another phone.
+  const receiptOf = uid => path.join(dirOf(uid), 'progress-import.json');
+  function progressSource(uid) {
+    if (!uid || safe(uid) !== uid) throw new Error('invalid photo owner');
+    const parse = file => JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (!fs.existsSync(indexOf(uid))) return { items: [], done: {} };
+    const { items } = parse(indexOf(uid));
+    const done = fs.existsSync(receiptOf(uid)) ? parse(receiptOf(uid)) : {};
+    if (!Array.isArray(items) || !record(done)) throw new Error('unreadable photo index');
+    return { items: items.filter(p => p?.kind === 'body' && !Object.hasOwn(done, p.id)), done };
+  }
+
+  function adoptImage(uid, item, media, thumb) {
+    const mime = thumb ? item.tm : item.mime;
+    const source = fileOf(uid, item, thumb);
+    const stat = fs.lstatSync(source);
+    if (!stat.isFile() || !stat.size || stat.size > (thumb ? MAX_THUMB_BYTES : MAX_PHOTO_BYTES) ||
+        stat.size !== (thumb ? item.tb : item.bytes)) throw new Error('missing or incomplete photo');
+    const buf = fs.readFileSync(source);
+    if (sniff(buf) !== mime) throw new Error('invalid photo');
+    const digest = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
+    const hash = digest(buf);
+    media.adopt(uid, hash, source, EXT[mime]);
+    const file = media.file(uid, hash);
+    if (!file || file.mime !== mime || digest(fs.readFileSync(file.path)) !== hash) throw new Error('photo verification failed');
+    return { hash, mime, size: buf.length };
+  }
+
   const conf = () => settings.get().photos;
   const enabled = () => conf().enabled === true;
   const quota = () => conf().quotaMb * 1024 * 1024;
@@ -201,6 +230,57 @@ export function createPhotos({ dataDir, atomicWrite, settings, now = () => Date.
   const photos = {
     enabled,
     publicConfig: () => enabled(),
+    hasProgressImport(uid) {
+      try { return progressSource(uid).items.length > 0; }
+      catch { return true; } // Let the gallery report a damaged index.
+    },
+
+    // Bounded synchronous batches. File → verified media reference → durable
+    // profile write → receipt. Any interruption before the receipt is retryable.
+    importProgress(uid, media, writeState, offset = 0) {
+      const { items, done } = progressSource(uid);
+      const batch = items.slice(offset, offset + 20);
+      const result = { added: 0, existing: 0, failed: 0, more: offset + batch.length < items.length };
+      if (!batch.length) return result;
+      writeState(uid, (state, stamp) => {
+        if (state.dayPhotos != null && !record(state.dayPhotos)) throw new Error('invalid day photos');
+        const days = state.dayPhotos || {};
+        const attached = new Set();
+        for (const w of Array.isArray(state.workouts) ? state.workouts : []) {
+          for (const m of Array.isArray(w?.media) ? w.media : []) if (m?.kind === 'image') attached.add(m.hash);
+        }
+        for (const p of batch) {
+          try {
+            if (!ID.test(p.id) || !Object.hasOwn(EXT, p.mime) || !validDay(p.d, isoDay(now()))) throw new Error('invalid entry');
+            const image = adoptImage(uid, p, media, false);
+            const hash = image.hash;
+            if (Object.hasOwn(days, hash) || attached.has(hash)) {
+              // Includes stamped deletions, and photos moved to another day.
+              result.existing++;
+            } else {
+              const width = Math.min(16384, dim(p.w) || 1);
+              const height = Math.min(16384, dim(p.h) || 1);
+              const m = { kind: 'image', ...image, width, height, at: Number(p.at) || 0,
+                pose: POSES.includes(p.pose) ? p.pose : 'front', privateProgress: true };
+              if (p.tm && Object.hasOwn(EXT, p.tm)) {
+                try { m.poster = { ...adoptImage(uid, p, media, true), width, height }; }
+                catch { /* the gallery can thumbnail the full picture */ }
+              }
+              days[hash] = { d: p.d, m, _ts: stamp };
+              result.added++;
+            }
+            done[p.id] = hash;
+          } catch (e) {
+            if (e.code === 'media-quota') result.quota = true;
+            result.failed++;
+          }
+        }
+        if (result.added) state.dayPhotos = days;
+        return result;
+      }, { skipIf: r => !r.added, photoImport: true });
+      if (result.added || result.existing) atomicWrite(receiptOf(uid), JSON.stringify(done), 0o600);
+      return result;
+    },
     rev: uid => read(uid).rev,
     /** For the dashboard: how many members keep photos and what they weigh. Never whose, or what. */
     stats() {

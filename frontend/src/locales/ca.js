@@ -1,5 +1,6 @@
 // Catalan UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Photo import incomplete. Your originals are still on the server.": "La importació de fotos és incompleta. Els originals continuen al servidor.",
   "Route Gemini through Xray": "Connecta Gemini a través de Xray",
   "Test Gemini": "Prova Gemini",
   "Choose AI for this request": "Tria la IA per a aquesta petició",

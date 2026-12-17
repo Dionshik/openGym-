@@ -2,6 +2,7 @@
 export const metadata = { description: 'Diario personale di allenamento e peso corporeo' }
 
 export default {
+  "Photo import incomplete. Your originals are still on the server.": "Importazione foto incompleta. Gli originali sono ancora sul server.",
   "Route Gemini through Xray": "Connetti Gemini tramite Xray",
   "Test Gemini": "Prova Gemini",
   "Choose AI for this request": "Scegli l’IA per questa richiesta",

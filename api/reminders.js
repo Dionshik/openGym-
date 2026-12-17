@@ -95,7 +95,12 @@ export function loggedOn(S, link, date, hasPhoto) {
   if (link === 'nutrition') return onDay(S.nutrition?.log) || (record(S.nutrition?.days) && record(S.nutrition.days[date]));
   if (link === 'weight') return onDay(S.bodyweight);
   if (link === 'body') return onDay(S.measurements);
-  if (link === 'photos') return typeof hasPhoto === 'function' && hasPhoto(date) === true;
+  if (link === 'photos') {
+    const still = m => m?.kind === 'image' && !!m.hash;
+    return Object.values(S?.dayPhotos || {}).some(p => p?.d === date && still(p.m)) ||
+      (Array.isArray(S?.workouts) && S.workouts.some(w => w?.d === date && Array.isArray(w.media) && w.media.some(still))) ||
+      (typeof hasPhoto === 'function' && hasPhoto(date) === true);
+  }
   return false;
 }
 

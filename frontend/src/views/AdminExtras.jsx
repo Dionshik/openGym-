@@ -74,7 +74,7 @@ export default function AdminExtras() {
       <div className="adm-group-t" style={{ marginTop: 16 }}>Stored photos</div>
       <div className="row between" style={{ gap: 12, alignItems: 'flex-start' }}>
         <div className="adm-hint" style={{ margin: 0 }}>
-          <b>Let members keep photos of their body and their meals.</b> Progress photos by pose, and a picture beside a diary entry. They are shrunk on the phone, stripped of location data, and stored as files under <code>./data/photos</code>. No screen here shows them, and no API route serves a member's photo to anyone else.
+          <b>Store meal photos and support older clients.</b> This switch controls the diary and the original photo archive in <code>./data/photos</code>. The unified progress gallery uses the server’s media storage.
         </div>
         <Switch checked={!!d.photos.enabled} disabled={busy} onChange={v => patch({ photos: { enabled: v } })} />
       </div>
@@ -95,7 +95,7 @@ export default function AdminExtras() {
         </div>
         <div className="adm-hint">Meal photos are most of the volume — roughly 200 MB a year for someone who photographs every meal. Body photos are never deleted by age. The whole of ./data/photos is in your backup.</div>
       </>}
-      {!d.photos.enabled && d.photos.files > 0 && <div className="adm-hint">Switching this off hides the photos and stops uploads; the files stay on disk until each member deletes theirs or the account is removed.</div>}
+      {!d.photos.enabled && d.photos.files > 0 && <div className="adm-hint">The diary and legacy album are hidden. Existing progress photos can still be imported into the private media gallery.</div>}
     </>}
   </div>
 }

@@ -159,6 +159,7 @@ export interface LocalExtras {
   customEx: number
   routines?: number
   setup?: number
+  photos?: number
 }
 
 /** The Coach's namespace (`S.coach`, lib/coach.js): the three lists the merge joins, and the rest. */

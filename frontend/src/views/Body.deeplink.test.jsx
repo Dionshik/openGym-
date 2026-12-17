@@ -98,6 +98,13 @@ describe('a reminder tap on the Body screen', () => {
 })
 
 describe('do=photo, which depends on what the instance offers', () => {
+  it('opens the unified gallery on a server that accepts day photos', async () => {
+    useStore.setState({ user: { id: 'u1' }, config: { photos: true, media: { days: true } } })
+    await mount('/body?do=photo')
+    expect(where).toBe('/progress-photos')
+    expect(sheets()).toHaveLength(0)
+  })
+
   it('where photos are kept and someone is signed in, the photo sheet opens', async () => {
     useStore.setState({ user: { id: 'u1' }, config: { photos: true } })
     await mount('/body?do=photo')

@@ -1,5 +1,6 @@
 // Polish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Photo import incomplete. Your originals are still on the server.": "Import zdjęć jest niepełny. Oryginały są nadal na serwerze.",
   "Route Gemini through Xray": "Połącz z Gemini przez Xray",
   "Test Gemini": "Sprawdź Gemini",
   "Choose AI for this request": "Wybierz AI dla tego zapytania",
