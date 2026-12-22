@@ -15,12 +15,27 @@ them.
 
 ## Logging food
 
-- **The built-in list** — 438 everyday foods with Russian and English names, searchable by
+- **The built-in list** — 606 everyday foods with Russian and English names, searchable by
   either ("гречку", "chicken breast"). Values are per 100 g.
 - **My products** — anything you add yourself, from a label. Saved once, found by name after.
 - **Recent** — the last things you logged, with the weight you used last time.
 - **Quick add** — bare numbers, for a restaurant meal you only know the calories of.
+- **Favourites** — tap the star beside a food or recipe to pin it in search.
+- **Copy meal** — use the copy icon beside a meal, choose a date and a meal slot, then confirm.
+  The new entries have their own IDs. Tap a logged item to change its weight, date or meal.
 - **Copy the day before** — on an empty day.
+- **Water** — record 250 or 500 ml in one tap. Tap the water total to add another amount,
+  remove a drink or set a personal goal. Clearing the goal keeps the recorded drinks.
+- **Recipes** — weigh each ingredient in grams, then enter the cooked weight and an optional
+  portion weight. The cooked weight defaults to the sum of the ingredients. Evaporation or
+  added water changes the values per 100 g while the whole dish retains its totals.
+- **Analytics** — choose 7, 30 or 365 days ending on the date shown. Each average uses the
+  days with data for that metric. A day with only water leaves the food averages unchanged.
+  Percentages compare with the target on the selected day. Tap a history row to open it.
+
+Use the microphone beside search or in **Describe in words** to dictate. Depending on the
+browser, speech recognition may use an external service. Where recognition is unavailable,
+use keyboard dictation. The Coach receives text only after you press Send.
 
 Every logged row keeps its own numbers. Correcting a product later does not rewrite what last
 month added up to.
@@ -32,7 +47,7 @@ month added up to.
 
 | File | What | Licence |
 |---|---|---|
-| `selection.json` | 367 rows of **USDA FoodData Central, SR Legacy (April 2018)**, each with the Russian name, short English name and search aliases written for this project | values: public domain (CC0); names: this project's |
+| `selection.json` | 535 rows of **USDA FoodData Central, SR Legacy (April 2018)**, each with the Russian name, short English name and search aliases written for this project | values: public domain (CC0); names: this project's |
 | `supplement.json` | 71 foods that table lacks — tvorog, kefir, pelmeni, borscht … — typical values, hand-authored | this project's; **approximate** |
 
 The archive is pinned by SHA-256; the script fails if the source changes or if a row's USDA
@@ -46,7 +61,7 @@ not a measurement.
 
 The diary is the busiest list in a profile, and the whole profile is sent on every change. So
 days older than **90 days are folded into one daily total each** (energy, macros, number of
-entries) and their individual rows are dropped. Totals, charts and averages are unaffected;
+entries and water in ml) and their individual rows are dropped. Totals, charts and averages are unaffected;
 what you can no longer do is open a four-month-old day and see what the entries were.
 
 ## Targets
@@ -104,8 +119,10 @@ to look it up. The request goes **from the server**, not from the phone:
 - the database's own limits (15 product reads, 10 searches a minute per address) are kept
   under for the whole instance, with a smaller limit per member.
 
-There is no camera barcode scanner on iPhone: Safari has no barcode API, and adding a decoder
-library was decided against. Type the digits, or photograph the label (below).
+Tap the barcode icon to scan EAN or UPC on a package. Scanning fills the search field
+and checks saved products locally. You can also type the digits. Use **New product** to
+associate an unknown barcode with a manually entered label. Online lookup requires a
+separate tap and the admin switch.
 
 Coverage of products sold in Russia is thin — about 17,000 with complete nutrition. A miss is
 normal; the app then offers the product form.
@@ -122,11 +139,15 @@ appears otherwise.
 | Entry point | What is sent | What comes back |
 |---|---|---|
 | **Photo of the meal** | the photo (scaled to 1024 px JPEG) and your caption | a list of foods with weights — a draft |
-| **Describe in words** | what you typed | the same draft |
+| **Describe in words** | the text you confirm, up to 1,600 characters | up to 24 editable items across breakfast, lunch, dinner and snacks |
 | **Photo of the label** | the photo | per-100 g values, opened in the product form |
-| **What should I eat?** → *Ask the AI* | what is left of today's target, the names and per-100 g values of up to 40 foods you eat often, and your wish | a few meals with weights |
+| **What should I eat?** → *Ask the AI* | what is left of today's target, the names and per-100 g values of up to 40 favourites, recipes, personal products, frequent foods or staples, and your wish | a few meals with weights |
 
-Nothing else from the diary, and nothing from the training log. The photo is held in the
+The **Only my products and favourites** switch limits suggestions to that list, including
+saved recipes. The app checks returned IDs, recalculates portions from the stored product
+values and ranks suggestions against remaining macros. Review before adding.
+
+No training log is sent with these requests. The photo is held in the
 server's memory for the length of the call and is not written to disk, to the profile, or to
 the log (`api/test/food-ai.test.js` asserts that).
 

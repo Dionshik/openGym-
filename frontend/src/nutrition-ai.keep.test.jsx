@@ -17,9 +17,10 @@ vi.mock('./lib/api.js', () => ({ api: vi.fn(() => Promise.reject(new Error('offl
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { nutritionOf } from './lib/nutrition.js'
+import { todayISO } from './lib/format.ts'
 import { Draft } from './nutrition-ai.jsx'
 
-const D = '2026-10-02'
+const D = todayISO()
 const FILE = new Blob(['plate'], { type: 'image/jpeg' })
 const draft = () => ({ note: '', rows: [{ key: 0, n: 'Buckwheat', g: 200, per100: { k: 110, p: 4, f: 1, c: 21 }, src: 'table', ref: 'g:u1' }] })
 
@@ -38,6 +39,23 @@ afterEach(() => { act(() => root.unmount()); host.remove() })
 const show = keep => act(() => root.render(<Draft draft={draft()} setDraft={() => {}} meal={2} setMeal={() => {}} d={D} close={() => {}} back={() => {}} keep={keep} />))
 const add = () => act(() => [...host.querySelectorAll('button')].find(b => b.textContent.startsWith('Add to')).click())
 const logged = () => nutritionOf(useStore.getState().S).log
+
+it('splits a day into meals, allows an override, and saves once on confirmation', () => {
+  function Form() {
+    const [state, set] = React.useState({ rows: ['breakfast', 'dinner', ''].map((meal, key) =>
+      ({ ...draft().rows[0], key, meal })) })
+    return <Draft draft={state} setDraft={set} meal={1} d={D} close={() => {}} />
+  }
+  act(() => root.render(<Form />))
+  const slots = host.querySelectorAll('select')
+  expect([...slots].map(s => s.value)).toEqual(['breakfast', 'dinner', 'lunch'])
+  act(() => { slots[1].value = 'snack'; slots[1].dispatchEvent(new Event('change', { bubbles: true })) })
+  expect(logged()).toHaveLength(0)
+  const save = [...host.querySelectorAll('button')].find(b => b.textContent === 'Add')
+  act(() => { save.click(); save.click() })
+  expect(logged().map(row => row.m)).toEqual([0, 3, 1])
+  expect(mocks.addPhoto).not.toHaveBeenCalled()
+})
 
 describe('keeping the photo of a meal the AI read', () => {
   it('where photos are not kept, the draft does not offer it and nothing is uploaded', () => {

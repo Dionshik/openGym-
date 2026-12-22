@@ -127,6 +127,15 @@ test('checkImage accepts a JPEG, PNG or WebP by its own first bytes and nothing 
 
 /* ------------------------------ the validators ------------------------------ */
 
+test('meal slots are optional, allowlisted per item and never inferred from invalid input', () => {
+  const rows = ['breakfast', 'lunch', 'dinner', 'snack', 'unknown', null]
+  const draft = validateMeal({ items: rows.map(meal => ({ name: 'Rice', grams: 120, kcal100: 100, meal })) })
+  assert.equal(draft.ok, true)
+  assert.deepEqual(draft.items.map(item => item.meal), [...rows.slice(0, 4), undefined, undefined])
+  assert.equal(cleanSuggestContext({ onlySaved: true }).onlySaved, true)
+  assert.equal(cleanSuggestContext({ onlySaved: 'yes' }).onlySaved, undefined)
+})
+
 test('validateMeal: weights and per-100 values are read, clamped and counted; confidence defaults to low', () => {
   const r = validateMeal({ items: [
     { name: 'Гречка', en: 'Buckwheat, Cooked', grams: '200', kcal100: 92, p100: 3.4, f100: 0.6, c100: 19.9, conf: 'medium' },

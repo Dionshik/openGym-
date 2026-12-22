@@ -41,13 +41,16 @@ const isoDay = ms => { const d = new Date(ms); return d.getFullYear() + '-' + St
 export const dayBefore = (iso, n = 1) => isoDay(new Date(iso + 'T12:00:00').getTime() - n * DAY_MS)
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
 
-export const emptyNutrition = () => ({ v: 1, targets: null, log: [], days: {}, rolledTo: null, foods: [], del: {} })
+export const emptyNutrition = () => ({ v: 1, targets: null, log: [], days: {}, rolledTo: null, foods: [], del: {}, favorites: [], drinks: [], waterGoal: null })
 
 /** The diary as every reader sees it — never null, never missing a list. Does not touch S. */
 export function nutritionOf(S) {
   const n = S?.nutrition
   if (!n || typeof n !== 'object') return emptyNutrition()
-  return { v: 1, targets: n.targets || null, log: list(n.log), days: obj(n.days), rolledTo: n.rolledTo || null, foods: list(n.foods), del: obj(n.del) }
+  return { v: 1, targets: n.targets || null, log: list(n.log), days: obj(n.days), rolledTo: n.rolledTo || null, foods: list(n.foods), del: obj(n.del),
+    favorites: list(n.favorites).filter(x => typeof x?.id === 'string'),
+    drinks: list(n.drinks).filter(x => typeof x?.id === 'string' && typeof x.d === 'string' && Number.isInteger(x.ml) && x.ml > 0),
+    waterGoal: Number.isInteger(n.waterGoal?.ml) ? n.waterGoal : null }
 }
 /** The diary inside a store update: created on first use, repaired if a field went missing. */
 export function ensureNutrition(S) {
@@ -92,6 +95,7 @@ export function scale(per100, g) {
 /** The per-100 g values a logged row was made from — null for a row logged without a weight. */
 export function per100Of(e) {
   if (!(e?.g > 0)) return null
+  if (e.per100 && ['k', 'p', 'f', 'c'].every(key => Number.isFinite(e.per100[key]))) return { ...e.per100 }
   const q = 100 / e.g
   return { k: Math.round(e.k * q), p: r1(e.p * q), f: r1(e.f * q), c: r1(e.c * q) }
 }
@@ -104,7 +108,8 @@ const mealOf = m => (m >= 0 && m <= 3 ? Math.floor(m) : 3)
  *  table, 'o:<id>' one of my products) so "recent" can group by product, not by spelling. */
 export function entryFrom(food, g, { d, m = 3, ref, now = Date.now(), id = newId() } = {}) {
   const grams = Math.round(clamp(num(g), 1, GRAMS_MAX))
-  const e = { id, d, m: mealOf(m), n: String(food.n).slice(0, NAME_MAX), g: grams, ...scale(food, grams), t: now }
+  const per100 = { k: food.k, p: food.p, f: food.f, c: food.c }
+  const e = { id, d, m: mealOf(m), n: String(food.n).slice(0, NAME_MAX), g: grams, ...scale(food, grams), per100, t: now }
   if (ref) e.r = ref
   return e
 }
@@ -115,7 +120,7 @@ export function quickEntry({ n, k, p = 0, f = 0, c = 0 }, { d, m = 3, now = Date
   return { id, d, m: mealOf(m), n: String(n || '').trim().slice(0, NAME_MAX), g: 0, k: kcal, ...macros, t: now }
 }
 
-const addTotals = (a, e) => ({ k: a.k + (e.k || 0), p: r1(a.p + (e.p || 0)), f: r1(a.f + (e.f || 0)), c: r1(a.c + (e.c || 0)), n: a.n + 1 })
+const addTotals = (a, e) => ({ ...a, k: a.k + (e.k || 0), p: r1(a.p + (e.p || 0)), f: r1(a.f + (e.f || 0)), c: r1(a.c + (e.c || 0)), n: a.n + 1 })
 const ZERO = () => ({ k: 0, p: 0, f: 0, c: 0, n: 0 })
 
 /** Adds a row. A row for a day that has already been folded goes straight into that day's total. */
@@ -172,7 +177,7 @@ export function remaining(target, totals) {
 export function loggedDays(nut) {
   const days = new Map(Object.entries(nut.days).map(([d, v]) => [d, { ...ZERO(), ...v }]))
   for (const e of nut.log) days.set(e.d, addTotals(days.get(e.d) || ZERO(), e))
-  return [...days.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([d, v]) => ({ d, ...v }))
+  return [...days.entries()].filter(([, v]) => v.n || v.k).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([d, v]) => ({ d, ...v }))
 }
 
 /* ---------- what you eat often ---------- */
@@ -213,6 +218,7 @@ export function saveFood(nut, raw, { src = 'own', now = Date.now(), id } = {}) {
   if (!clean) return null
   const fid = id || raw.id || newId()
   const row = { id: fid, ...clean, src: raw.src || src, t: now }
+  if (raw.recipe && Array.isArray(raw.recipe.ingredients)) row.recipe = raw.recipe
   const i = nut.foods.findIndex(x => x.id === fid)
   if (i >= 0) nut.foods[i] = row; else nut.foods.push(row)
   return row
@@ -244,6 +250,17 @@ export function rollUp(nut, today, { keep = ROLL_DAYS, now = Date.now() } = {}) 
     nut.log = stay
     nut.rolledTo = cutoff
   }
+  // Older water days keep one total just like the diary. Stale devices cannot
+  // reintroduce individual glasses after the fold line.
+  const drinks = []
+  for (const drink of nut.drinks || []) {
+    if (drink.d >= nut.rolledTo) drinks.push(drink)
+    else if (!drink.x) {
+      const day = nut.days[drink.d] ||= ZERO()
+      day.ml = (day.ml || 0) + drink.ml
+    }
+  }
+  nut.drinks = drinks
   const oldest = now - TOMB_DAYS * DAY_MS
   for (const id of Object.keys(nut.del)) if (nut.del[id] < oldest) delete nut.del[id]
   return nut
@@ -286,11 +303,28 @@ export function mergeNutrition(a, b) {
     for (const [d, v] of Object.entries(late)) if (!days[d] || v.n > (days[d].n || 0)) days[d] = v
   }
   const targets = !x.targets ? y.targets : !y.targets ? x.targets : ((y.targets.t || 0) > (x.targets.t || 0) ? y.targets : x.targets)
-  return { v: 1, targets: targets || null, log, days, rolledTo: rolledTo || null, foods: latestById(x.foods, y.foods), del }
+  // Count each live glass once. At the fold boundary a stale device can
+  // have water for a day with no food. Keep the larger total, never sum
+  // two snapshots of the same day.
+  const drinks = [], lateWater = new Map()
+  for (const row of latestById(x.drinks, y.drinks)) {
+    if (!rolledTo || row.d >= rolledTo) drinks.push(row)
+    else if (!row.x) lateWater.set(row.d, (lateWater.get(row.d) || 0) + row.ml)
+  }
+  for (const d of new Set([...Object.keys(days), ...lateWater.keys()])) {
+    const ml = Math.max(x.days[d]?.ml || 0, y.days[d]?.ml || 0, lateWater.get(d) || 0)
+    if (ml) days[d] = { ...(days[d] || ZERO()), ml }
+  }
+  const waterGoal = (x.waterGoal?.t || 0) >= (y.waterGoal?.t || 0) ? x.waterGoal : y.waterGoal
+  return { v: 1, targets: targets || null, log, days, rolledTo, foods: latestById(x.foods, y.foods), del,
+    favorites: latestById(x.favorites, y.favorites), drinks, waterGoal }
 }
 
 /** Rows and products `local` holds that `server` does not — what a sign-in would otherwise drop. */
 export function nutritionExtras(local, server) {
-  const have = new Set(nutritionOf({ nutrition: server }).log.map(e => e.id))
-  return nutritionOf({ nutrition: local }).log.filter(e => !have.has(e.id)).length
+  const x = nutritionOf({ nutrition: local }), y = nutritionOf({ nutrition: server })
+  return ['log', 'foods', 'drinks', 'favorites'].reduce((count, key) => {
+    const have = new Set(y[key].map(e => e.id))
+    return count + x[key].filter(e => !e.x && !have.has(e.id)).length
+  }, 0)
 }

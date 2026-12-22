@@ -36,7 +36,7 @@ import { fetchFor } from './node-fetch.js';
 
 const { CoachError } = jobs;
 const RESULT_TTL_MS = 10 * 60000;      // how long a finished job waits to be collected
-const FOOD_MAX_TOKENS = 3000;          // a dozen foods is a few hundred tokens; a rambling model is cut short
+const FOOD_MAX_TOKENS = 3000;
 const POLL_GRACE_MS = 30000;
 
 const store = new Map();               // job id → { uid, kind, state, startedAt, endedAt?, result?, code?, ctl }
@@ -135,7 +135,7 @@ async function run({ job, payload, image }) {
     const attempt = await runPipeline({
       adapter, cfg, kind: job.kind, payload,
       model: image ? cfgStore.visionModelFor(cfg) : cfgStore.modelFor(cfg),
-      timeoutMs: jobs.TIMEOUT_MS, images: image ? [image] : null, maxTokens: FOOD_MAX_TOKENS,
+      timeoutMs: jobs.TIMEOUT_MS, images: image ? [image] : null, maxTokens: job.kind === 'meal' && !image ? 6000 : FOOD_MAX_TOKENS,
       invokeOpts: { jobDir, env, fetch: fetchFor(jobs.TIMEOUT_MS, cfg), signal: job.ctl.signal }
     });
     if (job.endedAt) return;                     // cancelled while the provider was thinking

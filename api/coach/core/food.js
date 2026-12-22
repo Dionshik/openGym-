@@ -15,8 +15,8 @@
 import { CONTRACT } from './payload.js';
 
 export const FOOD_KINDS = ['meal', 'label', 'suggest'];
-export const MAX_CAPTION = 300;
-export const MAX_ITEMS = 12;        // foods read off one plate
+export const MAX_CAPTION = 1600;
+export const MAX_ITEMS = 24;        // a day of meals
 export const MAX_IDEAS = 4;
 export const MAX_IDEA_ITEMS = 5;
 export const MAX_OWN_FOODS = 40;    // of the user's own foods offered to `suggest`
@@ -71,7 +71,7 @@ export function cleanSuggestContext(ctx) {
     const v = cleanPer100({ kcal: f.kcal100, p: f.p100, f: f.f100, c: f.c100 });
     foods.push({ id, name, kcal100: v.k, p100: v.p, f100: v.f, c100: v.c });
   }
-  return { meal: MEAL_SLOTS.includes(c.meal) ? c.meal : 'snack', remaining: macros(c.remaining), target: macros(c.target), foods, wish: str(c.wish, 200) };
+  return { ...(c.onlySaved === true ? { onlySaved: true } : {}), meal: MEAL_SLOTS.includes(c.meal) ? c.meal : 'snack', remaining: macros(c.remaining), target: macros(c.target), foods, wish: str(c.wish, 200) };
 }
 
 /** The payload a food task carries. `lang` is the app language: names come back in it. */
@@ -113,6 +113,7 @@ export function validateMeal(data) {
     if (grams == null || grams <= 0) { errors.push(`items[${i}].grams must be the weight of that food in grams, as a number`); return; }
     items.push({
       name, en: str(it.en, 60).toLowerCase(),
+      ...(MEAL_SLOTS.includes(it.meal) ? { meal: it.meal } : {}),
       grams: Math.round(clamp(grams, 1, 3000)),
       per100: cleanPer100({ kcal: it.kcal100, p: it.p100, f: it.f100, c: it.c100 }),
       conf: CONF.includes(it.conf) ? it.conf : 'low'

@@ -26,7 +26,7 @@ export default function NutritionStats({ S }) {
       <h2 style={{ margin: 0 }}>{t('Nutrition')} <span className="dim" style={{ textTransform: 'none', letterSpacing: 0 }}>· {t('last 30 days')}</span></h2>
       <Icon name="chevronRight" className="chev" />
     </div>
-    {week.length > 0 && <div className="nt-kc">
+    {week.length > 0 && <div className="nt-energy">
       <b>{num(avg('k'))}</b>
       <span>{target.kcal ? '/ ' + num(target.kcal) + ' ' + t('kcal') : t('kcal')} · {t('daily average, last 7 days')}</span>
     </div>}

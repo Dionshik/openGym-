@@ -9,24 +9,30 @@ const num = n => Math.round(n || 0).toLocaleString(getLang())
 function Bar({ value, max }) {
   if (!(max > 0)) return null
   const pct = Math.min(100, Math.max(0, (value / max) * 100))
-  return <div className={'nt-bar' + (value > max * 1.02 ? ' over' : '')}><i style={{ width: pct + '%' }} /></div>
+  return <div className={'nt-bar' + (Math.round(value) > Math.round(max) ? ' over' : '')}><i style={{ width: pct + '%' }} /></div>
 }
 
 export default function MacroBars({ totals, target, compact = false }) {
   const kcal = target?.kcal || 0
   const left = kcal ? Math.round(kcal - totals.k) : null
-  return <div className={compact ? 'nt-mini' : ''}>
+  return <div className={compact ? 'nt-mini' : 'nt-full'}>
     <div className="nt-kc">
-      <b>{num(totals.k)}</b>
-      <span>{kcal ? '/ ' + num(kcal) + ' ' + t('kcal') : t('kcal')}</span>
+      {!compact && <div className={'nt-ring' + (left < 0 ? ' over' : '')} aria-hidden="true"
+        style={{ '--percent': (kcal ? Math.min(100, totals.k * 100 / kcal) : 0) + '%' }}>
+        <div><Icon name="flame" />{kcal > 0 && <b>{Math.round(totals.k * 100 / kcal)}%</b>}</div>
+      </div>}
+      <div className="nt-energy">
+        <b>{num(totals.k)}</b>
+        <span>{kcal ? '/ ' + num(kcal) + ' ' + t('kcal') : t('kcal')}</span>
+      </div>
       {left != null && <span className={'nt-left' + (left < 0 ? ' over' : '')}>{left >= 0 ? t('{0} left', num(left)) : t('{0} over', num(-left))}</span>}
     </div>
-    <Bar value={totals.k} max={kcal} />
+    {compact && <Bar value={totals.k} max={kcal} />}
     <div className="nt-macros">
       {[['p', t('Protein')], ['f', t('Fat')], ['c', t('Carbs')]].map(([k, label]) => (
         <div key={k} className={'nt-macro ' + k}>
           <div className="l">{label}</div>
-          <div className="v">{num(totals[k])}{kcal ? <span> / {num(target[k])} {t('g')}</span> : <span> {t('g')}</span>}</div>
+          <div className="v">{num(totals[k])}{kcal && target[k] > 0 ? <span> / {num(target[k])} {t('g')}</span> : <span> {t('g')}</span>}</div>
           <Bar value={totals[k]} max={kcal ? target[k] : 0} />
         </div>
       ))}

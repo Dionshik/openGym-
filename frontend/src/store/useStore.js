@@ -434,7 +434,8 @@ function loadState() {
 // the state that names it lands — so a profile created from such a copy takes it at once, like
 // one holding a workout. So is a diary: a device that only logged food has something to keep.
 const hasData = st => !!((st.workouts || []).length || (st.routines || []).length || (st.bodyweight || []).length || (st.customEx || []).length || (st.measurements || []).length
-  || nutritionOf(st).log.length || newDayPhotos(st))
+  || st.nutrition?.log?.length || st.nutrition?.foods?.some?.(f => !f?.x) || st.nutrition?.drinks?.some?.(d => !d?.x)
+  || st.nutrition?.favorites?.some?.(f => !f?.x) || st.nutrition?.waterGoal || newDayPhotos(st))
 
 // Decide whether a pulled account state may replace the local saved state. A local active workout
 // is deliberately carried forward: the server stores completed/saved state, while the in-progress

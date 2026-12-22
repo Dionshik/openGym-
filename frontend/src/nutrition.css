@@ -1,55 +1,131 @@
 /* Nutrition and body screens. Loaded with them, not with the app shell. */
 
-/* ---- the day's summary: one energy bar, three macro bars ---- */
-.nt-kc{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.nt-kc b{font-size:30px;font-weight:600;letter-spacing:-.026em;line-height:1.1;font-variant-numeric:tabular-nums}
-.nt-kc span{color:var(--label-2);font-size:15px}
-.nt-left{margin-left:auto;font-size:14px;font-weight:500;color:var(--acc)}
-.nt-left.over{color:var(--red)}
-.nt-bar{height:8px;border-radius:4px;background:var(--surface-2);overflow:hidden;margin-top:8px}
-.nt-bar>i{display:block;height:100%;border-radius:4px;background:var(--acc);transition:width .25s ease}
+/* Daily energy and macros, also used in the compact Home card. */
+.nt-kc,.nt-energy{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.nt-kc{align-items:center;justify-content:space-between}
+.nt-energy{color:var(--label-2);font-size:var(--fs-subhead)}
+.nt-energy .icn{align-self:center;color:var(--acc-ink);font-size:24px}
+.nt-energy b{font-size:32px;color:var(--label);font-weight:650;letter-spacing:-.03em;line-height:1.12}
+.nt-left{font-size:var(--fs-footnote);font-weight:600;color:var(--acc-ink);background:var(--acc-soft);padding:5px 9px;border-radius:20px;overflow-wrap:anywhere}
+.nt-left.over{color:var(--red);background:color-mix(in srgb,var(--red) 12%,transparent)}
+.nt-bar{height:8px;border-radius:6px;background:var(--surface-2);overflow:hidden;margin-top:12px}
+.nt-bar>i{display:block;height:100%;border-radius:inherit;background:var(--nutrient,var(--acc));transition:width .25s ease}
 .nt-bar.over>i{background:var(--red)}
-.nt-macros{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
-.nt-macro .l{font-size:12px;color:var(--label-2)}
-.nt-macro .v{font-size:14px;font-weight:500;margin-top:1px;font-variant-numeric:tabular-nums}
-.nt-macro .v span{color:var(--label-2);font-weight:400}
-.nt-macro .nt-bar{height:6px;margin-top:5px}
-.nt-macro.p .nt-bar>i{background:var(--blue)}
-.nt-macro.f .nt-bar>i{background:var(--yellow)}
-.nt-macro.c .nt-bar>i{background:var(--orange)}
-.nt-macro .nt-bar.over>i{background:var(--red)}
+.nt-macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.nt-macro.p,.nt-nutrient.p{--nutrient:var(--blue)}
+.nt-macro.f,.nt-nutrient.f{--nutrient:var(--yellow)}
+.nt-macro.c,.nt-nutrient.c{--nutrient:var(--orange)}
+.nt-macro{display:flex;flex-direction:column;overflow-wrap:anywhere}
+.nt-macro .l{font-size:var(--fs-footnote);color:var(--label-2)}
+.nt-macro .v{font-size:var(--fs-callout);font-weight:600;margin:3px 0 auto;font-variant-numeric:tabular-nums}
+.nt-macro .v span{color:var(--label-2);font-size:var(--fs-footnote);font-weight:400}
+.nt-macro .nt-bar{height:5px;margin-top:7px}
 .nt-note{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;color:var(--label-2)}
 .nt-note .icn{flex:none;font-size:14px}
-
-/* compact variant on Home */
-.nt-mini .nt-kc b{font-size:22px}
+.nt-mini .nt-energy b{font-size:22px}
 .nt-mini .nt-macros{margin-top:10px}
+.nt-mini .nt-left{background:none;padding:0}
 
-/* ---- day navigation ---- */
+/* Day navigation and a direct way to log a meal from the summary. */
+.nt-diary .hdr{align-items:center}
 .nt-date{display:flex;align-items:center;justify-content:space-between;margin:-6px 0 12px}
-.nt-date .d{font-size:15px;font-weight:500}
-.nt-date .iconbtn{width:34px;height:34px;font-size:16px}
+.nt-date .d{font-size:var(--fs-callout);font-weight:600}
+.nt-date .iconbtn{width:36px;height:36px;font-size:16px}
+.nt-date .iconbtn:disabled{opacity:.35}
+.nt-diary .nt-summary{margin-bottom:12px;overflow:hidden}
+.nt-log-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:20px}
+.nt-log-actions .btn{font-size:var(--fs-subhead);padding:12px 6px;min-height:46px;overflow-wrap:anywhere}
+.nt-log-actions .btn .icn{flex:none}
 
-/* ---- meals ---- */
-.nt-meal-h{display:flex;align-items:center;justify-content:space-between;margin:20px 2px 8px}
-.nt-meal-h h2{font-size:17px;font-weight:600;margin:0;letter-spacing:-.015em}
-.nt-meal-h .k{color:var(--label-2);font-size:14px;margin-left:8px;font-weight:400;font-variant-numeric:tabular-nums}
-.nt-rows{display:flex;flex-direction:column;gap:6px}
-/* No radius of its own: SwipeToDelete's wrapper rounds and clips, and a rounded row on top of it
-   lets the delete button behind show through at the corners. */
-.nt-row{display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer}
-.nt-row .grow{flex:1;min-width:0}
-.nt-row .tt{font-size:16px;letter-spacing:-.009em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nt-row .ss{font-size:13px;color:var(--label-2);margin-top:1px}
-.nt-row .kc{font-variant-numeric:tabular-nums;font-weight:500;flex:none}
-.nt-add{display:flex;align-items:center;gap:8px;width:100%;padding:11px 14px;border-radius:var(--r-card);background:var(--surface);color:var(--acc);font-size:15px}
-.nt-add:active{background:var(--surface-2)}
+/* SwipeRow owns the clip and moving pane. The entire interactive row goes inside it. */
+.nt-meal{background:var(--surface);border-radius:var(--r-card);overflow:hidden;margin-bottom:12px}
+.nt-meal-h{display:flex;align-items:center;gap:10px;min-height:58px;padding:10px 12px 10px 15px}
+.nt-meal-h h2{flex:1;min-width:0;font-size:var(--fs-body);font-weight:600;margin:0;letter-spacing:-.015em;overflow-wrap:anywhere}
+.nt-meal-icon.icn{font-size:21px;flex:none;color:var(--orange)}
+.nt-meal-icon.lunch{color:var(--yellow)}
+.nt-meal-icon.dinner{color:var(--purple)}
+.nt-meal-icon.snack{color:var(--pink)}
+.nt-meal-h .iconbtn{flex:none;background:var(--surface-2);font-size:17px}
+.nt-meal-h .nt-plus{background:var(--acc-soft);color:var(--acc-ink)}
+.nt-subtotal{color:var(--label-2);font-size:var(--fs-footnote);font-weight:500;font-variant-numeric:tabular-nums}
+.nt-meal .ph-meal{margin-inline:14px}
+.nt-meal .nt-row{border-radius:0}
+.nt-entry{
+  display:flex;align-items:center;gap:10px;padding-block:12px;margin-inline:15px;width:calc(100% - 30px);
+  text-align:start;border-top:var(--hair) solid var(--sep);font-variant-numeric:tabular-nums;
+}
+.nt-entry:active{opacity:.65}
+.nt-entry .grow{flex:1;min-width:0}
+.nt-entry .tt{display:block;font-size:var(--fs-callout);line-height:1.28;overflow-wrap:anywhere}
+.nt-entry .ss{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:var(--fs-footnote);color:var(--label-2);margin-top:4px}
+.nt-entry .ss span{white-space:nowrap}
+.nt-entry:focus-visible{outline-offset:-3px}
+.nt-entry .kc{font-size:var(--fs-callout);font-weight:600;flex:none;text-align:end}
+.nt-entry .kc span{display:block;color:var(--label-2);font-size:var(--fs-caption);font-weight:400;margin-top:2px}
+.nt-entry .chev{color:var(--label-3);font-size:14px;flex:none}
+@media (max-width:360px){
+  .nt-macros{gap:7px}
+  .nt-macro .v{font-size:14px}
+  .nt-macro .v span{font-size:12px}
+  .nt-energy b{font-size:27px}
+  .nt-meal-h{gap:7px}
+  .nt-entry .ss{column-gap:7px}
+  .nt-log-actions .btn{font-size:14px;gap:4px}
+}
 
 /* ---- sheets ---- */
-.nt-now{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 14px;text-align:center}
-.nt-now>div{background:var(--surface-2);border-radius:var(--r);padding:9px 4px}
+.nt-form h3,.nt-form .item .tt,.nt-form .item .ss{overflow-wrap:anywhere}
+.nt-form .seg button{min-height:40px;padding-inline:4px;overflow-wrap:anywhere}
+.nt-form .seg button span{min-width:0;white-space:normal}
+.nt-form .nt-meal-select button{font-size:var(--fs-footnote)}
+.nt-form .input::placeholder,.nt-form .field::placeholder{ text-overflow:ellipsis }
+.nt-form .field::placeholder,.nt-form .input::placeholder,.nt-calories .num::placeholder{color:var(--label-2)}
+.nt-energy-fields{margin:12px 0 10px}
+.nt-calories{
+  display:flex;align-items:center;gap:8px;min-height:62px;padding-inline:14px;
+  background:var(--surface);border-radius:var(--r);font-size:var(--fs-callout);font-weight:600;overflow-wrap:anywhere;
+}
+.nt-calories .icn{font-size:22px;color:var(--acc-ink);flex:none}
+.nt-calories .num{
+  background:none;color:var(--label);font-variant-numeric:tabular-nums;font-weight:600;font-size:26px;
+  border:none;outline:none;padding:0;min-width:5ch;width:0;flex:1;min-height:56px;text-align:end;
+}
+.nt-calories:focus-within{box-shadow:inset 0 0 0 2px var(--acc)}
+.nt-calories .nt-unit{font-weight:400;color:var(--label-2);font-size:var(--fs-subhead)}
+.nt-nutrients{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:15px}
+.nt-nutrient{display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
+.nt-nutrient>span{display:block;overflow-wrap:anywhere;margin:0 0 6px 2px;font-size:var(--fs-footnote);color:var(--label-2)}
+.nt-nutrient>span::before{content:'';display:inline-block;width:7px;height:7px;margin-inline-end:5px;border-radius:50%;background:var(--nutrient)}
+.nt-nutrient .num{font-variant-numeric:tabular-nums;font-size:18px;text-align:center;padding:12px 3px;min-height:48px;min-width:0}
+.nt-calc-note{min-height:2.8em;font-size:var(--fs-footnote);color:var(--label-2);margin:9px 2px 0;line-height:1.4}
+.nt-calc-note strong{color:var(--acc-ink);font-weight:600}
+.nt-food-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 18px}
+.nt-food-tools .chip{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  min-width:0;min-height:78px;border-radius:var(--r);padding:10px 5px;line-height:1.2;
+  font-size:var(--fs-footnote);text-transform:none;white-space:normal;overflow-wrap:anywhere;
+}
+.nt-food-tools .chip::before,.nt-portions .chip::before{inset:0}
+.nt-food-tools .chip .icn{font-size:21px;color:var(--acc-ink)}
+.nt-food-tools:has(> :nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+.nt-form .stp .val{align-items:center}
+.nt-form .stp .val i{margin-inline-end:6px}
+.nt-form .stp .val:has(i) .num{width:6ch;flex:none;text-align:end}
+.nt-portions{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.nt-portions .chip{flex:1 0 auto;min-height:44px;padding-inline:7px;text-transform:none}
+.nt-now{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 14px;text-align:center}
+.nt-now>div{overflow-wrap:anywhere;background:var(--surface-2);border-radius:var(--r);padding:9px 4px}
 .nt-now b{display:block;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
-.nt-now span{display:block;font-size:11px;color:var(--label-2);margin-top:1px}
+.nt-now span{display:block;font-size:12px;color:var(--label-2);margin-top:3px}
+@media (max-width:360px){
+  .nt-now{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .nt-food-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .nt-food-tools .chip:last-child:nth-child(odd){grid-column:1/-1;flex-direction:row;min-height:44px}
+  .nt-nutrients{gap:6px}
+  .nt-form .nt-meal-select button{font-size:12px}
+  .nt-nutrient>span{font-size:12px}
+  .nt-calories{padding-inline:10px}
+}
 .nt-fields{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .nt-fields.two{grid-template-columns:repeat(2,1fr)}
 .nt-fields.three{grid-template-columns:repeat(3,1fr)}
@@ -138,3 +214,78 @@
 .nt-est{color:var(--orange)}
 .nt-idea{background:var(--surface);border-radius:var(--r-card);padding:12px 14px}
 .nt-idea .ss{font-size:13px;color:var(--label-2)}
+
+/* Diary, recipes and trends */
+.nt-diary .nt-tabs{margin-bottom:16px}
+.nt-diary .seg button,.seg.nt-meal-select button{padding-inline:4px;min-height:39px;overflow-wrap:anywhere}
+.nt-diary .nt-date .d,.nt-filter .chip{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px}
+.nt-date .d .icn{color:var(--label-2);font-size:16px}
+.nt-full .nt-kc{display:grid;grid-template-columns:94px minmax(0,1fr);gap:4px 18px;justify-items:start}
+.nt-full .nt-energy{align-self:end}
+.nt-full .nt-left{align-self:start;margin-top:3px}
+.nt-ring{
+  --ring:var(--acc);display:grid;place-items:center;width:94px;aspect-ratio:1;border-radius:50%;
+  grid-row:1/3;background:conic-gradient(var(--ring) var(--percent),var(--surface-3) 0);
+}
+.nt-ring.over{--ring:var(--red)}
+.nt-ring>div{display:grid;justify-items:center;align-content:center;gap:3px;width:calc(100% - 16px);aspect-ratio:1;border-radius:50%;background:var(--surface)}
+.nt-ring .icn{font-size:23px;color:var(--acc-ink)}
+.nt-ring.over .icn{color:var(--red)}
+.nt-ring b{font-size:17px}
+.nt-diary .nt-suggest{margin-top:16px;padding:12px 0 0;border-top:var(--hair) solid var(--sep);border-radius:0;font-size:var(--fs-subhead);font-weight:600}
+.nt-water{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--surface);border-radius:var(--r-card);padding:10px 12px;margin:12px 0}
+.nt-water-count,.nt-drink{display:flex;align-items:center;gap:9px;text-align:start}
+.nt-water-count{flex:1;min-width:110px;min-height:44px}
+.nt-water-count .icn:first-child,.nt-drink .icn:first-child{color:var(--blue);font-size:21px}
+.nt-water-count .icn:last-child{font-size:15px;color:var(--label-2)}
+.nt-water-count span span{display:block;color:var(--label-2);font-size:var(--fs-footnote);margin-top:2px}
+.nt-water>button:not(.nt-water-count){background:color-mix(in srgb,var(--blue) 14%,transparent);font-size:var(--fs-subhead);font-weight:600;border-radius:12px;min-height:44px;padding-inline:12px}
+.nt-water .nt-bar{flex-basis:100%;margin-top:4px;--nutrient:var(--blue);height:5px}
+.nt-drink{padding-block:8px;border-block-end:var(--hair) solid var(--sep)}
+.nt-drink .iconbtn{margin-inline-start:auto}
+.nt-diary .nt-meal-h{gap:9px}
+.nt-diary .nt-meal-h .iconbtn{width:34px;height:34px}
+.nt-diary .nt-meal-h .iconbtn::before{inset:-4px}
+.nt-search{display:flex;gap:8px;align-items:center}
+.nt-search .searchf{flex:1;min-width:0}
+.nt-search .searchf input{min-width:0}
+.nt-search .iconbtn,.nt-mic.iconbtn{height:44px;width:44px;background:var(--acc-soft);color:var(--acc-ink);border-radius:12px}
+.nt-mic.iconbtn.listening{color:var(--red);background:color-mix(in srgb,var(--red) 16%,transparent)}
+.nt-voice-note,.nt-recipe p,.nt-analysis p,.nt-form .nt-result p{font-size:var(--fs-footnote);line-height:1.45;color:var(--label-2);margin:8px 0 12px}
+.nt-filter{display:flex;flex-wrap:wrap;gap:6px;margin-block:12px}
+.nt-filter .chip{font-size:var(--fs-subhead);background:var(--surface-2);text-transform:none;white-space:normal;overflow-wrap:anywhere}
+.nt-filter .chip.on{background:var(--acc-soft);color:var(--acc-ink)}
+.nt-filter .chip::before{inset:0}
+.nt-form .nt-pick .grow{display:block;min-width:0;text-align:start}
+.nt-pick .tt,.nt-pick .ss{display:block;white-space:normal}
+.nt-star.iconbtn{background:transparent;color:var(--label-2);font-size:21px}
+.nt-star[aria-pressed=true]{color:var(--orange)}
+.nt-ingredient,.nt-between,.nt-copy-list>div,.nt-date-field{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding-block:8px;overflow-wrap:anywhere;font-size:var(--fs-subhead)}
+.nt-ingredient,.nt-between,.nt-copy-list>div{border-bottom:var(--hair) solid var(--sep)}
+.nt-ingredient>span:first-child,.nt-between>span:first-child,.nt-copy-list span{flex:1;min-width:0;text-align:start}
+.nt-ingredient .input{width:76px;text-align:center;padding-inline:5px}
+.nt-copy-list b{flex:none}
+.nt-date-field{margin-block:8px}
+.nt-form .nt-recipe-fields{margin-top:16px;align-items:end}
+.nt-recipe-fields .nt-field span{white-space:normal;overflow-wrap:anywhere}
+.nt-form .nt-submit{margin:12px 0}
+.nt-recipe{margin-top:14px;overflow-wrap:anywhere}
+.nt-recipe .nt-log-actions{margin-bottom:0}
+.nt-empty{padding:30px 16px;font-size:var(--fs-callout);text-align:center;line-height:1.5;color:var(--label-2)}
+.nt-range{margin-bottom:14px}
+.nt-analysis .nt-filter{margin-top:0}
+.nt-analysis .nt-between{width:100%;font-variant-numeric:tabular-nums}
+.nt-analysis .nt-between span:last-child{width:53px;color:var(--acc-ink);text-align:end}
+.nt-average{margin:9px 0 3px;color:var(--label-2);font-size:var(--fs-footnote)}
+.nt-average strong{font-size:23px;color:var(--label);margin-inline-end:8px}
+.nt-draft .nt-slot{background:var(--surface-2);padding:9px 12px}
+@media (max-width:380px){
+  .nt-full .nt-kc{grid-template-columns:78px minmax(0,1fr);gap:4px 12px}
+  .nt-ring{width:78px}
+  .nt-ring b{font-size:14px}
+  .nt-ring .icn{font-size:18px}
+  .nt-diary .nt-meal-h:has(button:nth-of-type(3)){display:grid;grid-template-columns:auto minmax(0,1fr) repeat(3,34px);row-gap:2px}
+  .nt-meal-h:has(button:nth-of-type(3)) .nt-subtotal{grid-column:2;grid-row:2}
+  .nt-meal-h:has(button:nth-of-type(3)) button{grid-row:1/3}
+  .nt-meal-h:has(button:nth-of-type(3)) .nt-meal-icon{grid-row:1/3}
+}

@@ -2934,5 +2934,1349 @@
   "en": "Salt",
   "al": "соль",
   "sv": 2
+ },
+ {
+  "fdc": 167747,
+  "usda": "Lemon juice, raw",
+  "ru": "Лимонный сок свежий",
+  "en": "Lemon juice, raw",
+  "al": "лимон",
+  "sv": 0
+ },
+ {
+  "fdc": 167753,
+  "usda": "Prune juice, canned",
+  "ru": "Сок из чернослива",
+  "en": "Prune juice, canned",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 167754,
+  "usda": "Pummelo, raw",
+  "ru": "Помело",
+  "en": "Pummelo, raw",
+  "al": "помела",
+  "sv": 0
+ },
+ {
+  "fdc": 167758,
+  "usda": "Rhubarb, raw",
+  "ru": "Ревень",
+  "en": "Rhubarb, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 167767,
+  "usda": "Pineapple, canned, juice pack, drained",
+  "ru": "Ананас консервированный в собственном соку",
+  "en": "Pineapple, canned, juice pack, drained",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 167768,
+  "usda": "Apricots, canned, heavy syrup, drained",
+  "ru": "Абрикосы консервированные в сиропе",
+  "en": "Apricots, canned, heavy syrup, drained",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 167774,
+  "usda": "Grapefruit juice, pink, raw",
+  "ru": "Сок розового грейпфрута",
+  "en": "Grapefruit juice, pink, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 167787,
+  "usda": "Pomegranate juice, bottled",
+  "ru": "Гранатовый сок",
+  "en": "Pomegranate juice, bottled",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 168155,
+  "usda": "Limes, raw",
+  "ru": "Лайм",
+  "en": "Limes, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 168156,
+  "usda": "Lime juice, raw",
+  "ru": "Сок лайма",
+  "en": "Lime juice, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 168163,
+  "usda": "Quinces, raw",
+  "ru": "Айва",
+  "en": "Quinces, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 168173,
+  "usda": "Strawberries, frozen, unsweetened (Includes foods for USDA's Food Distribution Program)",
+  "ru": "Клубника замороженная",
+  "en": "Strawberries, frozen, unsweetened",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 168191,
+  "usda": "Dates, medjool",
+  "ru": "Финики меджул",
+  "en": "Dates, medjool",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 168209,
+  "usda": "Raspberries, frozen, red, unsweetened",
+  "ru": "Малина замороженная",
+  "en": "Raspberries, frozen, red, unsweetened",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 168386,
+  "usda": "Artichokes, (globe or french), cooked, boiled, drained, without salt",
+  "ru": "Артишоки варёные",
+  "en": "Artichokes, (globe or french), cooked, boiled, drained",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 168390,
+  "usda": "Asparagus, cooked, boiled, drained",
+  "ru": "Спаржа варёная",
+  "en": "Asparagus, cooked, boiled, drained",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 168412,
+  "usda": "Endive, raw",
+  "ru": "Салат эндивий",
+  "en": "Endive, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 168421,
+  "usda": "Kale, raw",
+  "ru": "Капуста кейл",
+  "en": "Kale, raw",
+  "al": "кале",
+  "sv": 0
+ },
+ {
+  "fdc": 168422,
+  "usda": "Mushrooms, Chanterelle, raw",
+  "ru": "Лисички свежие",
+  "en": "Mushrooms, Chanterelle, raw",
+  "al": "грибы",
+  "sv": 0
+ },
+ {
+  "fdc": 168423,
+  "usda": "Mushrooms, morel, raw",
+  "ru": "Сморчки свежие",
+  "en": "Mushrooms, morel, raw",
+  "al": "грибы",
+  "sv": 0
+ },
+ {
+  "fdc": 168427,
+  "usda": "Lentils, sprouted, raw",
+  "ru": "Чечевица пророщенная",
+  "en": "Lentils, sprouted, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 168435,
+  "usda": "Mushrooms, shiitake, stir-fried",
+  "ru": "Шиитаке жареные",
+  "en": "Mushrooms, shiitake, stir-fried",
+  "al": "грибы",
+  "sv": 0
+ },
+ {
+  "fdc": 168436,
+  "usda": "Mushrooms, shiitake, dried",
+  "ru": "Шиитаке сушёные",
+  "en": "Mushrooms, shiitake, dried",
+  "al": "грибы",
+  "sv": 0
+ },
+ {
+  "fdc": 168437,
+  "usda": "Mushrooms, shiitake, cooked, without salt",
+  "ru": "Шиитаке варёные",
+  "en": "Mushrooms, shiitake, cooked",
+  "al": "грибы",
+  "sv": 0
+ },
+ {
+  "fdc": 168449,
+  "usda": "Pumpkin, cooked, boiled, drained, without salt",
+  "ru": "Тыква варёная",
+  "en": "Pumpkin, cooked, boiled, drained",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 168451,
+  "usda": "Radishes, oriental, raw",
+  "ru": "Дайкон",
+  "en": "Radishes, oriental, raw",
+  "al": "редька японская",
+  "sv": 0
+ },
+ {
+  "fdc": 168454,
+  "usda": "Rutabagas, raw",
+  "ru": "Брюква",
+  "en": "Rutabagas, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 168455,
+  "usda": "Rutabagas, cooked, boiled, drained, without salt",
+  "ru": "Брюква варёная",
+  "en": "Rutabagas, cooked, boiled, drained",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 168463,
+  "usda": "Spinach, cooked, boiled, drained, without salt",
+  "ru": "Шпинат варёный",
+  "en": "Spinach, cooked, boiled, drained",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 168898,
+  "usda": "Rice flour, brown",
+  "ru": "Мука из бурого риса",
+  "en": "Rice flour, brown",
+  "al": "рисовая",
+  "sv": 0
+ },
+ {
+  "fdc": 168906,
+  "usda": "Noodles, japanese, soba, dry",
+  "ru": "Лапша соба, сухая",
+  "en": "Noodles, japanese, soba, dry",
+  "al": "гречневая",
+  "sv": 0
+ },
+ {
+  "fdc": 168907,
+  "usda": "Noodles, japanese, soba, cooked",
+  "ru": "Лапша соба варёная",
+  "en": "Noodles, japanese, soba, cooked",
+  "al": "гречневая",
+  "sv": 0
+ },
+ {
+  "fdc": 168909,
+  "usda": "Noodles, japanese, somen, cooked",
+  "ru": "Лапша сомен варёная",
+  "en": "Noodles, japanese, somen, cooked",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 168918,
+  "usda": "Teff, cooked",
+  "ru": "Теф варёный",
+  "en": "Teff, cooked",
+  "al": "тефф",
+  "sv": 0
+ },
+ {
+  "fdc": 168930,
+  "usda": "Rice, white, medium-grain, cooked, unenriched",
+  "ru": "Рис среднезёрный варёный",
+  "en": "Rice, white, medium-grain, cooked, unenriched",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 168931,
+  "usda": "Rice, white, short-grain, raw, unenriched",
+  "ru": "Рис круглозёрный, сухой",
+  "en": "Rice, white, short-grain, raw, unenriched",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 168932,
+  "usda": "Rice, white, short-grain, cooked, unenriched",
+  "ru": "Рис круглозёрный варёный",
+  "en": "Rice, white, short-grain, cooked, unenriched",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 169108,
+  "usda": "Passion-fruit, (granadilla), purple, raw",
+  "ru": "Маракуйя",
+  "en": "Passion-fruit, (granadilla), purple, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 169121,
+  "usda": "Pears, dried, sulfured, uncooked",
+  "ru": "Груши сушёные",
+  "en": "Pears, dried, sulfured, uncooked",
+  "al": "сухофрукты",
+  "sv": 0
+ },
+ {
+  "fdc": 169205,
+  "usda": "Artichokes, (globe or french), raw",
+  "ru": "Артишоки свежие",
+  "en": "Artichokes, (globe or french), raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 169229,
+  "usda": "Eggplant, cooked, boiled, drained, without salt",
+  "ru": "Баклажан варёный",
+  "en": "Eggplant, cooked, boiled, drained",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 169238,
+  "usda": "Kale, cooked, boiled, drained, without salt",
+  "ru": "Кейл варёный",
+  "en": "Kale, cooked, boiled, drained",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 169242,
+  "usda": "Mushrooms, shiitake, raw",
+  "ru": "Шиитаке свежие",
+  "en": "Mushrooms, shiitake, raw",
+  "al": "грибы",
+  "sv": 0
+ },
+ {
+  "fdc": 169243,
+  "usda": "Mushrooms, portabella, grilled",
+  "ru": "Портобелло на гриле",
+  "en": "Mushrooms, portabella, grilled",
+  "al": "грибы",
+  "sv": 0
+ },
+ {
+  "fdc": 169246,
+  "usda": "Leeks, (bulb and lower leaf-portion), raw",
+  "ru": "Лук-порей",
+  "en": "Leeks, (bulb and lower leaf-portion), raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 169247,
+  "usda": "Lettuce, cos or romaine, raw",
+  "ru": "Салат ромэн",
+  "en": "Lettuce, cos or romaine, raw",
+  "al": "романо ромен",
+  "sv": 0
+ },
+ {
+  "fdc": 169255,
+  "usda": "Mushrooms, portabella, raw",
+  "ru": "Портобелло свежие",
+  "en": "Mushrooms, portabella, raw",
+  "al": "грибы",
+  "sv": 0
+ },
+ {
+  "fdc": 169385,
+  "usda": "Fennel, bulb, raw",
+  "ru": "Фенхель",
+  "en": "Fennel, bulb, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 169714,
+  "usda": "Rice flour, white, unenriched",
+  "ru": "Мука рисовая белая",
+  "en": "Rice flour, white, unenriched",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 169717,
+  "usda": "Tapioca, pearl, dry",
+  "ru": "Тапиока, сухие шарики",
+  "en": "Tapioca, pearl, dry",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 169726,
+  "usda": "Wild rice, raw",
+  "ru": "Рис дикий, сухой",
+  "en": "Wild rice, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 169739,
+  "usda": "Barley flour or meal",
+  "ru": "Мука ячменная",
+  "en": "Barley flour or meal",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 169741,
+  "usda": "Oat flour, partially debranned",
+  "ru": "Мука овсяная",
+  "en": "Oat flour, partially debranned",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 169742,
+  "usda": "Rice noodles, dry",
+  "ru": "Лапша рисовая, сухая",
+  "en": "Rice noodles, dry",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 169745,
+  "usda": "Spelt, uncooked",
+  "ru": "Спельта, сухая",
+  "en": "Spelt, uncooked",
+  "al": "полба",
+  "sv": 0
+ },
+ {
+  "fdc": 169746,
+  "usda": "Spelt, cooked",
+  "ru": "Спельта варёная",
+  "en": "Spelt, cooked",
+  "al": "полба",
+  "sv": 0
+ },
+ {
+  "fdc": 169747,
+  "usda": "Teff, uncooked",
+  "ru": "Теф, сухой",
+  "en": "Teff, uncooked",
+  "al": "тефф",
+  "sv": 0
+ },
+ {
+  "fdc": 169760,
+  "usda": "Rice, white, medium-grain, raw, unenriched",
+  "ru": "Рис среднезёрный, сухой",
+  "en": "Rice, white, medium-grain, raw, unenriched",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 169765,
+  "usda": "Ginger root, pickled, canned, with artificial sweetener",
+  "ru": "Имбирь маринованный",
+  "en": "Ginger root, pickled, canned, with artificial sweetener",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 169913,
+  "usda": "Mulberries, raw",
+  "ru": "Шелковица",
+  "en": "Mulberries, raw",
+  "al": "тутовник",
+  "sv": 0
+ },
+ {
+  "fdc": 169926,
+  "usda": "Papayas, raw",
+  "ru": "Папайя",
+  "en": "Papayas, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 169934,
+  "usda": "Peaches, dried, sulfured, uncooked",
+  "ru": "Персики сушёные",
+  "en": "Peaches, dried, sulfured, uncooked",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 169947,
+  "usda": "Pineapple juice, canned or bottled, unsweetened, without added ascorbic acid",
+  "ru": "Ананасовый сок без сахара",
+  "en": "Pineapple juice, canned or bottled, unsweetened",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 169957,
+  "usda": "Mung beans, mature seeds, sprouted, raw",
+  "ru": "Ростки маша",
+  "en": "Mung beans, mature seeds, sprouted, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 169968,
+  "usda": "Broccoli, frozen, chopped, unprepared",
+  "ru": "Брокколи замороженная",
+  "en": "Broccoli, frozen, chopped, unprepared",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 169971,
+  "usda": "Brussels sprouts, cooked, boiled, drained, without salt",
+  "ru": "Брюссельская капуста варёная",
+  "en": "Brussels sprouts, cooked, boiled, drained",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 169976,
+  "usda": "Cabbage, cooked, boiled, drained, without salt",
+  "ru": "Капуста белокочанная варёная",
+  "en": "Cabbage, cooked, boiled, drained",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 169987,
+  "usda": "Celeriac, cooked, boiled, drained, without salt",
+  "ru": "Корень сельдерея варёный",
+  "en": "Celeriac, cooked, boiled, drained",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 169994,
+  "usda": "Chives, raw",
+  "ru": "Шнитт-лук",
+  "en": "Chives, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 170016,
+  "usda": "Peas, green, frozen, unprepared (Includes foods for USDA's Food Distribution Program)",
+  "ru": "Горошек зелёный замороженный",
+  "en": "Peas, green, frozen, unprepared",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 170058,
+  "usda": "Turnips, cooked, boiled, drained, without salt",
+  "ru": "Репа варёная",
+  "en": "Turnips, cooked, boiled, drained",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 170068,
+  "usda": "Watercress, raw",
+  "ru": "Кресс-салат",
+  "en": "Watercress, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 170106,
+  "usda": "Peppers, hot chili, red, raw",
+  "ru": "Перец чили красный",
+  "en": "Peppers, hot chili, red, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 170290,
+  "usda": "Corn flour, whole-grain, yellow",
+  "ru": "Мука кукурузная",
+  "en": "Corn flour, whole-grain, yellow",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 170375,
+  "usda": "Beet greens, raw",
+  "ru": "Свекольная ботва",
+  "en": "Beet greens, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 170390,
+  "usda": "Cabbage, chinese (pak-choi), raw",
+  "ru": "Капуста пак-чой",
+  "en": "Cabbage, chinese (pak-choi), raw",
+  "al": "бок чой",
+  "sv": 0
+ },
+ {
+  "fdc": 170394,
+  "usda": "Carrots, cooked, boiled, drained, without salt",
+  "ru": "Морковь варёная",
+  "en": "Carrots, cooked, boiled, drained",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 170397,
+  "usda": "Cauliflower, cooked, boiled, drained, without salt",
+  "ru": "Цветная капуста варёная",
+  "en": "Cauliflower, cooked, boiled, drained",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 170400,
+  "usda": "Celeriac, raw",
+  "ru": "Корень сельдерея",
+  "en": "Celeriac, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 170417,
+  "usda": "Parsnips, raw",
+  "ru": "Пастернак",
+  "en": "Parsnips, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 170420,
+  "usda": "Peas, green, cooked, boiled, drained, without salt",
+  "ru": "Горошек зелёный варёный",
+  "en": "Peas, green, cooked, boiled, drained",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 170465,
+  "usda": "Turnips, raw",
+  "ru": "Репа",
+  "en": "Turnips, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 170491,
+  "usda": "Carrot juice, canned",
+  "ru": "Морковный сок",
+  "en": "Carrot juice, canned",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 170497,
+  "usda": "Peppers, hot chili, green, raw",
+  "ru": "Перец чили зелёный",
+  "en": "Peppers, hot chili, green, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 170499,
+  "usda": "Shallots, raw",
+  "ru": "Лук-шалот",
+  "en": "Shallots, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 170682,
+  "usda": "Amaranth grain, uncooked",
+  "ru": "Амарант, сухой",
+  "en": "Amaranth grain, uncooked",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 170683,
+  "usda": "Amaranth grain, cooked",
+  "ru": "Амарант варёный",
+  "en": "Amaranth grain, cooked",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 170687,
+  "usda": "Buckwheat flour, whole-groat",
+  "ru": "Мука гречневая",
+  "en": "Buckwheat flour, whole-groat",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 171691,
+  "usda": "Apples, dried, sulfured, uncooked",
+  "ru": "Яблоки сушёные",
+  "en": "Apples, dried, sulfured, uncooked",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 171718,
+  "usda": "Cherries, sour, red, frozen, unsweetened (Includes foods for USDA's Food Distribution Program)",
+  "ru": "Вишня замороженная",
+  "en": "Cherries, sour, red, frozen, unsweetened",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 171723,
+  "usda": "Cranberries, dried, sweetened (Includes foods for USDA's Food Distribution Program)",
+  "ru": "Клюква вяленая с сахаром",
+  "en": "Cranberries, dried, sweetened",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 172442,
+  "usda": "Miso",
+  "ru": "Паста мисо",
+  "en": "Miso",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 172467,
+  "usda": "Tempeh, cooked",
+  "ru": "Темпе приготовленный",
+  "en": "Tempeh, cooked",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 173030,
+  "usda": "Gooseberries, raw",
+  "ru": "Крыжовник",
+  "en": "Gooseberries, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 173042,
+  "usda": "Grape juice, canned or bottled, unsweetened, without added ascorbic acid",
+  "ru": "Виноградный сок",
+  "en": "Grape juice, canned or bottled, unsweetened",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 173044,
+  "usda": "Guavas, common, raw",
+  "ru": "Гуава",
+  "en": "Guavas, common, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 173474,
+  "usda": "Peppermint, fresh",
+  "ru": "Мята перечная",
+  "en": "Peppermint, fresh",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 173728,
+  "usda": "Beans, adzuki, mature seeds, cooked, boiled, without salt",
+  "ru": "Фасоль адзуки варёная",
+  "en": "Beans, adzuki, mature seeds, cooked, boiled",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 173734,
+  "usda": "Beans, black, mature seeds, raw",
+  "ru": "Фасоль чёрная, сухая",
+  "en": "Beans, black, mature seeds, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 173735,
+  "usda": "Beans, black, mature seeds, cooked, boiled, without salt",
+  "ru": "Фасоль чёрная варёная",
+  "en": "Beans, black, mature seeds, cooked, boiled",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 173744,
+  "usda": "Beans, kidney, red, mature seeds, raw",
+  "ru": "Фасоль красная, сухая",
+  "en": "Beans, kidney, red, mature seeds, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 173950,
+  "usda": "Blueberries, frozen, unsweetened (Includes foods for USDA's Food Distribution Program)",
+  "ru": "Голубика замороженная",
+  "en": "Blueberries, frozen, unsweetened",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 173964,
+  "usda": "Currants, red and white, raw",
+  "ru": "Смородина красная и белая",
+  "en": "Currants, red and white, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 174158,
+  "usda": "Water, bottled, generic",
+  "ru": "Вода питьевая",
+  "en": "Water, bottled, generic",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 174256,
+  "usda": "Mung beans, mature seeds, raw",
+  "ru": "Маш, сухой",
+  "en": "Mung beans, mature seeds, raw",
+  "al": "мунг",
+  "sv": 0
+ },
+ {
+  "fdc": 174257,
+  "usda": "Mung beans, mature seeds, cooked, boiled, without salt",
+  "ru": "Маш варёный",
+  "en": "Mung beans, mature seeds, cooked, boiled",
+  "al": "мунг",
+  "sv": 0
+ },
+ {
+  "fdc": 174272,
+  "usda": "Tempeh",
+  "ru": "Темпе",
+  "en": "Tempeh",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 174273,
+  "usda": "Soy flour, full-fat, raw",
+  "ru": "Мука соевая",
+  "en": "Soy flour, full-fat, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 174276,
+  "usda": "Soy protein isolate",
+  "ru": "Изолят соевого белка",
+  "en": "Soy protein isolate",
+  "al": "протеин соевый",
+  "sv": 0
+ },
+ {
+  "fdc": 174288,
+  "usda": "Chickpea flour (besan)",
+  "ru": "Мука нутовая",
+  "en": "Chickpea flour (besan)",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 175202,
+  "usda": "Beans, white, mature seeds, raw",
+  "ru": "Фасоль белая, сухая",
+  "en": "Beans, white, mature seeds, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 167742,
+  "usda": "Mollusks, scallop, (bay and sea), cooked, steamed",
+  "ru": "Гребешок на пару",
+  "en": "Mollusks, scallop, (bay and sea), cooked, steamed",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 170172,
+  "usda": "Nuts, coconut milk, raw (liquid expressed from grated meat and water)",
+  "ru": "Кокосовое молоко",
+  "en": "Nuts, coconut milk, raw (liquid expressed from grated meat and water)",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 170173,
+  "usda": "Nuts, coconut milk, canned (liquid expressed from grated meat and water)",
+  "ru": "Кокосовое молоко консервированное",
+  "en": "Nuts, coconut milk, canned (liquid expressed from grated meat and water)",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 170174,
+  "usda": "Nuts, coconut water (liquid from coconuts)",
+  "ru": "Кокосовая вода",
+  "en": "Nuts, coconut water (liquid from coconuts)",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 170580,
+  "usda": "Nuts, coconut cream, raw (liquid expressed from grated meat)",
+  "ru": "Кокосовые сливки",
+  "en": "Nuts, coconut cream, raw (liquid expressed from grated meat)",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 170645,
+  "usda": "Jams and preserves, apricot",
+  "ru": "Джем абрикосовый",
+  "en": "Jams and preserves, apricot",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 170843,
+  "usda": "Cheese, fontina",
+  "ru": "Сыр фонтина",
+  "en": "Cheese, fontina",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 170850,
+  "usda": "Cheese, provolone",
+  "ru": "Сыр проволоне",
+  "en": "Cheese, provolone",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 170923,
+  "usda": "Spices, cumin seed",
+  "ru": "Зира",
+  "en": "Spices, cumin seed",
+  "al": "кумин",
+  "sv": 0
+ },
+ {
+  "fdc": 170926,
+  "usda": "Spices, ginger, ground",
+  "ru": "Имбирь молотый",
+  "en": "Spices, ginger, ground",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 170931,
+  "usda": "Spices, pepper, black",
+  "ru": "Перец чёрный молотый",
+  "en": "Spices, pepper, black",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 171016,
+  "usda": "Oil, sesame, salad or cooking",
+  "ru": "Масло кунжутное",
+  "en": "Oil, sesame, salad or cooking",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 171030,
+  "usda": "Oil, walnut",
+  "ru": "Масло грецкого ореха",
+  "en": "Oil, walnut",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 171167,
+  "usda": "Sauce, teriyaki, ready-to-serve",
+  "ru": "Соус терияки",
+  "en": "Sauce, teriyaki, ready-to-serve",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 171242,
+  "usda": "Cheese, gruyere",
+  "ru": "Сыр грюйер",
+  "en": "Cheese, gruyere",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 171248,
+  "usda": "Cheese, ricotta, part skim milk",
+  "ru": "Сыр рикотта пониженной жирности",
+  "en": "Cheese, ricotta, part skim milk",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 171249,
+  "usda": "Cheese, romano",
+  "ru": "Сыр романо",
+  "en": "Cheese, romano",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 171250,
+  "usda": "Cheese, roquefort",
+  "ru": "Сыр рокфор",
+  "en": "Cheese, roquefort",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 171320,
+  "usda": "Spices, cinnamon, ground",
+  "ru": "Корица молотая",
+  "en": "Spices, cinnamon, ground",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 171326,
+  "usda": "Spices, nutmeg, ground",
+  "ru": "Мускатный орех молотый",
+  "en": "Spices, nutmeg, ground",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 171328,
+  "usda": "Spices, oregano, dried",
+  "ru": "Орегано сушёный",
+  "en": "Spices, oregano, dried",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 171329,
+  "usda": "Spices, paprika",
+  "ru": "Паприка молотая",
+  "en": "Spices, paprika",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 171410,
+  "usda": "Oil, peanut, salad or cooking",
+  "ru": "Масло арахисовое",
+  "en": "Oil, peanut, salad or cooking",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 171579,
+  "usda": "Sauce, pesto, ready-to-serve, refrigerated",
+  "ru": "Соус песто",
+  "en": "Sauce, pesto, ready-to-serve, refrigerated",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 171982,
+  "usda": "Mollusks, squid, mixed species, cooked, fried",
+  "ru": "Кальмар жареный",
+  "en": "Mollusks, squid, mixed species, cooked, fried",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 171997,
+  "usda": "Fish, pike, walleye, cooked, dry heat",
+  "ru": "Судак американский запечённый",
+  "en": "Fish, pike, walleye, cooked, dry heat",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 172178,
+  "usda": "Cheese, camembert",
+  "ru": "Сыр камамбер",
+  "en": "Cheese, camembert",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 172189,
+  "usda": "Egg, duck, whole, fresh, raw",
+  "ru": "Яйцо утиное",
+  "en": "Egg, duck, whole, fresh, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 172190,
+  "usda": "Egg, goose, whole, fresh, raw",
+  "ru": "Яйцо гусиное",
+  "en": "Egg, goose, whole, fresh, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 172197,
+  "usda": "Cheese, goat, hard type",
+  "ru": "Сыр козий твёрдый",
+  "en": "Cheese, goat, hard type",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 172231,
+  "usda": "Spices, turmeric, ground",
+  "ru": "Куркума молотая",
+  "en": "Spices, turmeric, ground",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 172241,
+  "usda": "Vinegar, balsamic",
+  "ru": "Уксус бальзамический",
+  "en": "Vinegar, balsamic",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 172336,
+  "usda": "Oil, canola",
+  "ru": "Масло рапсовое",
+  "en": "Oil, canola",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 173573,
+  "usda": "Oil, avocado",
+  "ru": "Масло авокадо",
+  "en": "Oil, avocado",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 173679,
+  "usda": "Fish, perch, mixed species, cooked, dry heat",
+  "ru": "Окунь запечённый",
+  "en": "Fish, perch, mixed species, cooked, dry heat",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 173691,
+  "usda": "Fish, salmon, sockeye, raw",
+  "ru": "Нерка сырая",
+  "en": "Fish, salmon, sockeye, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 173692,
+  "usda": "Fish, salmon, sockeye, cooked, dry heat",
+  "ru": "Нерка запечённая",
+  "en": "Fish, salmon, sockeye, cooked, dry heat",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 173693,
+  "usda": "Fish, salmon, sockeye, canned, drained solids",
+  "ru": "Нерка консервированная",
+  "en": "Fish, salmon, sockeye, canned, drained solids",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 173714,
+  "usda": "Fish, catfish, channel, wild, cooked, dry heat",
+  "ru": "Сом канальный запечённый",
+  "en": "Fish, catfish, channel, wild, cooked, dry heat",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 174182,
+  "usda": "Fish, anchovy, european, raw",
+  "ru": "Анчоусы свежие",
+  "en": "Fish, anchovy, european, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 174183,
+  "usda": "Fish, anchovy, european, canned in oil, drained solids",
+  "ru": "Анчоусы в масле",
+  "en": "Fish, anchovy, european, canned in oil, drained solids",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 174185,
+  "usda": "Fish, carp, cooked, dry heat",
+  "ru": "Карп запечённый",
+  "en": "Fish, carp, cooked, dry heat",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 174194,
+  "usda": "Fish, eel, mixed species, cooked, dry heat",
+  "ru": "Угорь запечённый",
+  "en": "Fish, eel, mixed species, cooked, dry heat",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 174197,
+  "usda": "Fish, flatfish (flounder and sole species), cooked, dry heat",
+  "ru": "Камбала запечённая",
+  "en": "Fish, flatfish (flounder and sole species), cooked, dry heat",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 174198,
+  "usda": "Fish, haddock, cooked, dry heat",
+  "ru": "Пикша запечённая",
+  "en": "Fish, haddock, cooked, dry heat",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 174199,
+  "usda": "Fish, haddock, smoked",
+  "ru": "Пикша копчёная",
+  "en": "Fish, haddock, smoked",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 174201,
+  "usda": "Fish, halibut, Atlantic and Pacific, cooked, dry heat",
+  "ru": "Палтус запечённый",
+  "en": "Fish, halibut, Atlantic and Pacific, cooked, dry heat",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 174205,
+  "usda": "Crustaceans, crab, blue, cooked, moist heat",
+  "ru": "Мясо краба варёное",
+  "en": "Crustaceans, crab, blue, cooked, moist heat",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 174209,
+  "usda": "Crustaceans, lobster, northern, cooked, moist heat",
+  "ru": "Омар варёный",
+  "en": "Crustaceans, lobster, northern, cooked, moist heat",
+  "al": "лобстер",
+  "sv": 0
+ },
+ {
+  "fdc": 174216,
+  "usda": "Mollusks, mussel, blue, raw",
+  "ru": "Мидии сырые",
+  "en": "Mollusks, mussel, blue, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 174219,
+  "usda": "Mollusks, oyster, Pacific, raw",
+  "ru": "Устрица тихоокеанская",
+  "en": "Mollusks, oyster, Pacific, raw",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 174249,
+  "usda": "Mollusks, octopus, common, cooked, moist heat",
+  "ru": "Осьминог варёный",
+  "en": "Mollusks, octopus, common, cooked, moist heat",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 174523,
+  "usda": "Sauce, barbecue",
+  "ru": "Соус барбекю",
+  "en": "Sauce, barbecue",
+  "al": "bbq",
+  "sv": 0
+ },
+ {
+  "fdc": 174524,
+  "usda": "Sauce, salsa, ready-to-serve",
+  "ru": "Соус сальса",
+  "en": "Sauce, salsa, ready-to-serve",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 175127,
+  "usda": "Fish, pike, northern, cooked, dry heat",
+  "ru": "Щука запечённая",
+  "en": "Fish, pike, northern, cooked, dry heat",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 175148,
+  "usda": "Fish, sturgeon, mixed species, cooked, dry heat",
+  "ru": "Осётр запечённый",
+  "en": "Fish, sturgeon, mixed species, cooked, dry heat",
+  "al": "",
+  "sv": 0
+ },
+ {
+  "fdc": 175149,
+  "usda": "Fish, sturgeon, mixed species, smoked",
+  "ru": "Осётр копчёный",
+  "en": "Fish, sturgeon, mixed species, smoked",
+  "al": "",
+  "sv": 0
  }
 ]

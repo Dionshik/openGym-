@@ -47,6 +47,7 @@ function score(q, nameWords, extraWords) {
  * recent ones, then my products — the two lists worth showing before a letter is typed.
  */
 export function searchFoods(query, { own = [], recent = [], generic = [], lang = 'en', limit = 30 } = {}) {
+  const code = barcodeOf(query)
   const q = words(query)
   const out = []
   const seen = new Set()
@@ -55,12 +56,19 @@ export function searchFoods(query, { own = [], recent = [], generic = [], lang =
   const recentItem = r => ({ kind: 'recent', key: r.key, n: r.n, per100: r.per100, fixed: r.fixed || null, g: r.g || 0, ref: r.r || null })
   const ownItem = f => ({ kind: 'own', key: 'o:' + f.id, n: f.n, sub: f.brand || '', per100: { k: f.k, p: f.p, f: f.f, c: f.c }, g: f.sv || 100, ref: 'o:' + f.id })
 
+  if (code) {
+    const canonical = digits => digits.padStart(14, '0')
+    return own.filter(f => barcodeOf(f.code) && canonical(barcodeOf(f.code)) === canonical(code)).map(ownItem)
+  }
   if (!q.length) {
-    recent.forEach((r, i) => add(1000 - i, recentItem(r)))
+    const current = new Map(own.map(f => ['o:' + f.id, f]))
+    recent.forEach((r, i) => add(1000 - i, current.has(r.key) ? ownItem(current.get(r.key)) : recentItem(r)))
     own.forEach((f, i) => add(500 - i, ownItem(f)))
     return out.slice(0, limit)
   }
+  const ownKeys = new Set(own.map(f => 'o:' + f.id))
   for (const r of recent) {
+    if (ownKeys.has(r.key)) continue
     const s = score(q, words(r.n), [])
     if (s) add(s + 20, recentItem(r))
   }
@@ -77,5 +85,5 @@ export function searchFoods(query, { own = [], recent = [], generic = [], lang =
 }
 
 let cached = null
-/** The built-in list, fetched on first use: 47 KB nobody needs until they open the diary. */
+/** The built-in list, fetched on first use: only needed on opening the diary. */
 export const loadFoods = () => (cached ||= import('./foods-data.js').then(m => m.FOODS))

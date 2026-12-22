@@ -25,10 +25,13 @@ export const logFood = (item, grams, { d, m }) => write(nut => addEntry(nut, ent
 /** A row of bare numbers: { n, k, p?, f?, c? }. */
 export const logQuick = (vals, { d, m }) => write(nut => addEntry(nut, quickEntry(vals, { d, m })))
 /** Several rows at once (a photographed meal, "copy the day before"): [{ item, grams } | { quick } | { copy: entry }]. */
-export const logMany = (rows, { d, m }) => write(nut => rows.map(r => addEntry(nut,
-  r.copy ? { ...r.copy, id: uid(), d, m, t: Date.now() }
-    : r.quick ? quickEntry(r.quick, { d, m })
-      : entryFrom({ n: r.item.n, ...r.item.per100 }, r.grams, { d, m, ref: r.item.ref || undefined }))))
+export const logMany = (rows, { d, m }) => write(nut => rows.map(r => {
+  const slot = r.meal ?? m
+  const row = r.copy ? { ...r.copy, id: uid(), d, m: slot, t: Date.now() }
+    : r.quick ? quickEntry(r.quick, { d, m: slot })
+      : entryFrom({ n: r.item.n, ...r.item.per100 }, r.grams, { d, m: slot, ref: r.item.ref || undefined })
+  return addEntry(nut, row)
+}))
 export const changeEntry = (id, patch) => write(nut => editEntry(nut, id, patch))
 export const deleteEntry = id => write(nut => removeEntry(nut, id))
 
@@ -38,6 +41,28 @@ export const archiveMyFood = id => write(nut => archiveFood(nut, id))
 
 /** Changes the target settings (mode, goal, rate, …, or the manual numbers). */
 export const setTargets = patch => write((nut, s) => { nut.targets = { ...settingsOf(s), ...patch, t: Date.now() } })
+
+export const toggleFavorite = item => write(nut => {
+  const existing = nut.favorites.find(x => x.id === item.key)
+  const t = Math.max(Date.now(), (existing?.t || 0) + 1)
+  const next = existing && !existing.x ? { id: item.key, x: true, t }
+    : { id: item.key, item: { key: item.key, n: item.n, g: item.g, per100: item.per100, fixed: item.fixed, ref: item.ref }, t }
+  if (existing) nut.favorites[nut.favorites.indexOf(existing)] = next
+  else nut.favorites.push(next)
+})
+
+export const logDrink = (d, ml) => write(nut => {
+  if (Number.isInteger(ml) && ml > 0 && ml <= 5000 && (!nut.rolledTo || d >= nut.rolledTo)) {
+    nut.drinks.push({ id: uid(), d, ml, t: Date.now() })
+  }
+})
+export const removeDrink = id => write(nut => {
+  const row = nut.drinks.find(x => x.id === id)
+  if (row) { row.x = true; row.t = Math.max(Date.now(), row.t + 1) }
+})
+export const setWaterGoal = ml => write(nut => {
+  if (Number.isInteger(ml) && ml >= 0 && ml <= 20000) nut.waterGoal = { ml, t: Date.now() }
+})
 
 /* ---------- the body ---------- */
 

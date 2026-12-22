@@ -63,7 +63,7 @@ describe('sanitizeFood', () => {
 describe('rows', () => {
   it('a weighed row carries its own numbers and where it came from', () => {
     const e = entryFrom(buckwheat, 250, { d: '2026-10-01', m: 1, ref: 'g:u170286', now: 5, id: 'e1' })
-    expect(e).toEqual({ id: 'e1', d: '2026-10-01', m: 1, n: 'Гречка варёная', g: 250, k: 275, p: 10.5, f: 2.8, c: 53.3, t: 5, r: 'g:u170286' })
+    expect(e).toEqual({ id: 'e1', d: '2026-10-01', m: 1, n: 'Гречка варёная', g: 250, k: 275, p: 10.5, f: 2.8, c: 53.3, t: 5, r: 'g:u170286', per100: { k: 110, p: 4.2, f: 1.1, c: 21.3 } })
   })
   it('a quick row has no weight; energy falls back to the macros', () => {
     expect(quickEntry({ n: 'Обед в кафе', k: 700 }, { d: '2026-10-01', m: 1, now: 5, id: 'q' }))

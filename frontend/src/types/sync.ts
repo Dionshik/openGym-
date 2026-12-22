@@ -143,7 +143,7 @@ export interface SyncDoc extends GymDoc {
   favEx?: unknown[]
   exWeights?: ExWeights
   coach?: unknown
-  nutrition?: { log?: SyncEntry[]; foods?: SyncEntry[]; days?: Bag; targets?: { t?: number } | null } | null
+  nutrition?: { log?: SyncEntry[]; foods?: SyncEntry[]; drinks?: SyncEntry[]; favorites?: SyncEntry[]; waterGoal?: { t?: number } | null; days?: Bag; targets?: { t?: number } | null } | null
   bodyProfile?: { t?: number } | null
   measureGoals?: Record<string, { t?: number }>
   reminders?: (SyncEntry & { t?: number })[]

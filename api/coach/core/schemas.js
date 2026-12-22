@@ -181,10 +181,10 @@ export const MEAL_SCHEMA = {
     coach_contract: { type: 'integer' },
     items: {
       type: 'array',
-      maxItems: 12,
+      maxItems: 24,
       items: {
         type: 'object',
-        properties: { name: STR, en: STR, ...FOOD_NUMBERS, conf: STR },
+        properties: { name: STR, en: STR, meal: STR, ...FOOD_NUMBERS, conf: STR },
         required: ['name', 'grams', 'kcal100', 'p100', 'f100', 'c100']
       }
     },

@@ -459,7 +459,7 @@ export async function localFood(S, req = {}) {
     const attempt = await runPipeline({
       adapter, cfg: cfgOf(d), kind, payload: buildFoodPayload(kind, { caption, context: req.context, lang: req.lang || S.lang || 'en', hasPhoto: !!image }),
       model: d.model || HTTP_PROVIDERS[d.provider].defaultModel, timeoutMs: timeoutFor(d.provider),
-      images: image ? [image] : null, maxTokens: 3000,
+      images: image ? [image] : null, maxTokens: kind === 'meal' && !image ? 6000 : 3000,
       invokeOpts: { env: envOf(d, key), fetch: nativeFetch }
     })
     if (!attempt.ok) {

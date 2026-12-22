@@ -30,6 +30,8 @@ import { logMany } from './nutrition-actions.js'
 import { addPhoto, photoError } from './photo-actions.js'
 import { foodFormSheet, amountSheet, mealName, mealNow, macroLine, fmt1, MEAL_NAME } from './nutrition-sheets.jsx'
 import { useSheetKeyboard } from './lib/use-sheet-keyboard.js'
+import { Dictate } from './components/FoodCapture.jsx'
+import { favoriteFoods, fitIdeas, ownPick } from './lib/nutrition-tools.js'
 import Icon from './components/Icon.jsx'
 import { Button, Segmented, Stepper, Switch } from './components/ui.jsx'
 
@@ -97,7 +99,7 @@ function ReadSheet({ mode, d, m, onLogged, close }) {
   const [meal, setMeal] = useState(m)
   const abort = useRef(null)
   const cameraRef = useRef(null), galleryRef = useRef(null), textRef = useRef(null)
-  const onFocus = useSheetKeyboard(textRef)
+  const onFocus = useSheetKeyboard(textRef, true, { reveal: true })
   const agreed = DEMO || hasFoodConsent(S)
   const needsPic = mode !== 'describe'
   // The preview is an object URL: give it back when the sheet goes, and stop a call nobody is
@@ -157,11 +159,14 @@ function ReadSheet({ mode, d, m, onLogged, close }) {
         ? t('Sent straight to {0} with your own API key: {1}. Nothing from your diary or your training log. The photo is not stored anywhere.', provider.name, what)
         : t('Sent to {0}: {1}. Nothing from your diary or your training log. The photo is not stored anywhere.', provider.name, what)
 
-  if (phase === 'draft') return <Draft draft={draft} setDraft={setDraft} meal={meal} setMeal={setMeal} d={d} close={() => { close(); onLogged?.() }} back={() => setPhase('input')}
+  if (phase === 'draft') return <Draft photo={needsPic} draft={draft} setDraft={setDraft} meal={meal} setMeal={setMeal} d={d} close={() => { close(); onLogged?.() }} back={() => setPhase('input')}
     keep={canKeep && original ? { on: keep, set: setKeep, file: original } : null} />
 
   return <>
-    <h3>{title}</h3>
+    <div className="row between">
+      <h3>{title}</h3>
+      {mode !== 'label' && <Dictate disabled={phase === 'busy'} onText={text => setCaption(prev => [prev, text].filter(Boolean).join(' ').slice(0, 1600))} />}
+    </div>
     <div className="muted small" style={{ marginBottom: 12 }}>
       {mode === 'photo' && t('Take the picture from above with the whole plate in view. Add a few words — what it is, how much — and the estimate gets much better.')}
       {mode === 'label' && t('Photograph the nutrition table on the pack, straight on and in focus. The numbers are copied into a new product for you to check.')}
@@ -179,11 +184,12 @@ function ReadSheet({ mode, d, m, onLogged, close }) {
     </>}
 
     {mode !== 'label' && <div className="picker-search">
-      <textarea ref={textRef} className="input" rows={mode === 'describe' ? 3 : 2} maxLength={300} value={caption} onFocus={onFocus} disabled={phase === 'busy'}
-        placeholder={mode === 'describe' ? t('e.g. a plate of buckwheat with two chicken cutlets and a tomato salad with oil') : t('What is it, and how much? (optional)')}
+      <textarea ref={textRef} className="input" rows={mode === 'describe' ? 5 : 2} maxLength={1600} value={caption} onFocus={onFocus} disabled={phase === 'busy'}
+        placeholder={mode === 'describe' ? t('Breakfast: two eggs and toast. Lunch: 200 g rice and chicken. Dinner: fish.') : t('What is it, and how much? (optional)')}
         onChange={e => setCaption(e.target.value)} />
     </div>}
 
+    {mode !== 'label' && <p className="small muted nt-voice-note">{t('Your browser may use an online speech service. Review the text before sending.')}</p>}
     {phase === 'busy'
       ? <>
         <div className="nt-busy"><Icon name="sparkles" /> {t('Reading… {0} s', Math.round(waited / 1000))}</div>
@@ -199,15 +205,19 @@ function ReadSheet({ mode, d, m, onLogged, close }) {
 
 // What the model made of the plate: every row can be renamed in spirit (removed), re-weighed,
 // and nothing is in the diary until Add. The total moves as the weights do.
-export function Draft({ draft, setDraft, meal, setMeal, d, close, back, keep }) {
+export function Draft({ photo = false, draft, setDraft, meal, setMeal, d, close, back, keep }) {
+  const saved = useRef(false)
   const rows = draft.rows
   const set = (key, patch) => setDraft(x => ({ ...x, rows: x.rows.map(r => (r.key === key ? { ...r, ...patch } : r)) }))
+  const split = !keep && rows.some(r => MEALS.includes(r.meal))
   const drop = key => setDraft(x => ({ ...x, rows: x.rows.filter(r => r.key !== key) }))
   const total = rows.reduce((a, r) => { const v = scale(r.per100, r.g); return { k: a.k + v.k, p: a.p + v.p, f: a.f + v.f, c: a.c + v.c } }, { k: 0, p: 0, f: 0, c: 0 })
   const add = () => {
     const good = rows.filter(r => r.g > 0)
     if (!good.length) { toast(t('Nothing to add')); return }
-    logMany(good.map(r => ({ item: { n: r.n, per100: r.per100, ref: r.ref }, grams: r.g })), { d, m: meal })
+    if (saved.current) return
+    saved.current = true
+    logMany(good.map(r => ({ meal: split && MEALS.includes(r.meal) ? MEALS.indexOf(r.meal) : meal, item: { n: r.n, per100: r.per100, ref: r.ref }, grams: r.g })), { d, m: meal })
     // Only on the person's say-so, and after the entry is in: a photo that fails to save must
     // not cost them the meal they just corrected.
     if (keep?.on) addPhoto(keep.file, { kind: 'meal', d, m: meal }).catch(e => toast(photoError(e)))
@@ -216,7 +226,8 @@ export function Draft({ draft, setDraft, meal, setMeal, d, close, back, keep }) 
   }
   return <>
     <h3>{t('Check and correct')}</h3>
-    <div className="muted small" style={{ marginBottom: 10 }}>{t('This is an estimate. Photos routinely miss by a third or more — fix the weights you know before adding.')}</div>
+    {!photo && <p className="small muted nt-voice-note">{t('Review each meal and portion before saving.')}</p>}
+    {photo && <div className="muted small" style={{ marginBottom: 10 }}>{t('This is an estimate. Photos routinely miss by a third or more — fix the weights you know before adding.')}</div>}
     <div className="list">
       {rows.map(r => {
         const v = scale(r.per100, r.g)
@@ -231,6 +242,10 @@ export function Draft({ draft, setDraft, meal, setMeal, d, close, back, keep }) 
             </div>
             <button className="iconbtn" style={{ flex: 'none', color: 'var(--red)' }} onClick={() => drop(r.key)} aria-label={t('Remove')}><Icon name="xmark" /></button>
           </div>
+          {!keep && <select className="input nt-slot" aria-label={r.n} value={MEALS.includes(r.meal) ? r.meal : MEALS[meal]}
+            onChange={e => set(r.key, { meal: e.target.value })}>
+            {MEALS.map(k => <option key={k} value={k}>{MEAL_NAME[k]()}</option>)}
+          </select>}
           <Stepper value={r.g} step={10} decimal={false} unit={t('g')} onChange={g => set(r.key, { g })} />
         </div>
       })}
@@ -242,7 +257,7 @@ export function Draft({ draft, setDraft, meal, setMeal, d, close, back, keep }) 
       <div><b>{fmt1(total.f)}</b><span>{t('Fat')}</span></div>
       <div><b>{fmt1(total.c)}</b><span>{t('Carbs')}</span></div>
     </div>
-    <Segmented options={MEALS.map((k, i) => ({ value: i, label: MEAL_NAME[k]() }))} value={meal} onChange={setMeal} />
+    {keep && <Segmented options={MEALS.map((k, i) => ({ value: i, label: MEAL_NAME[k]() }))} value={meal} onChange={setMeal} />}
     {keep && <div className="row between" style={{ marginTop: 12, gap: 12 }}>
       <div>
         <div>{t('Save the photo with this entry')}</div>
@@ -251,7 +266,7 @@ export function Draft({ draft, setDraft, meal, setMeal, d, close, back, keep }) 
       <Switch checked={keep.on} onChange={keep.set} />
     </div>}
     <div style={{ height: 14 }} />
-    <Button variant="primary" onClick={add}>{t('Add to {0}', mealName(meal).toLowerCase())}</Button>
+    <Button variant="primary" onClick={add}>{split ? t('Add') : t('Add to {0}', mealName(meal).toLowerCase())}</Button>
     <div style={{ height: 8 }} />
     <Button variant="ghost" className="dim" onClick={back}>{t('Back')}</Button>
   </>
@@ -272,6 +287,8 @@ function Suggest({ d, close }) {
   const left = remaining(target, dayTotals(nut, d))
   const [generic, setGeneric] = useState([])
   const [wish, setWish] = useState('')
+  const [meal, setMeal] = useState(mealNow)
+  const [onlySaved, setOnlySaved] = useState(false)
   const [busy, setBusy] = useState(false)
   const [waited, setWaited] = useState(0)
   const [aiIdeas, setAiIdeas] = useState(null)
@@ -284,19 +301,21 @@ function Suggest({ d, close }) {
   // The person's own foods first; a handful of staples only until the diary has a history.
   const foods = useMemo(() => {
     const own = [
-      ...frequentFoods(nut, 30).filter(f => f.per100).map(f => ({ n: f.n, per100: f.per100, ref: f.r })),
-      ...myFoods(nut).map(f => ({ n: f.n, per100: { k: f.k, p: f.p, f: f.f, c: f.c }, ref: 'o:' + f.id }))
+      ...favoriteFoods(nut).filter(x => x.per100),
+      ...myFoods(nut).map(ownPick),
+      ...(!onlySaved ? frequentFoods(nut, 30).filter(f => f.per100).map(f => ({ n: f.n, per100: f.per100, ref: f.r })) : [])
     ]
     const seen = new Set()
     const uniq = own.filter(f => !seen.has(f.n.toLowerCase()) && seen.add(f.n.toLowerCase()))
-    if (uniq.length >= 6) return uniq
+    if (onlySaved || uniq.length >= 6) return uniq.slice(0, 40)
     const staples = STAPLES.map(id => generic.find(r => r[0] === id)).filter(Boolean).map(r => foodFromRow(r, getLang()))
       .map(f => ({ n: f.n, per100: { k: f.k, p: f.p, f: f.f, c: f.c }, ref: 'g:' + f.id }))
     return [...uniq, ...staples.filter(f => !seen.has(f.n.toLowerCase()))]
-  }, [S.nutrition, generic])
+  }, [S.nutrition, generic, onlySaved])
 
-  const own = useMemo(() => (left ? suggestFromOwn(left, foods, { target, limit: 4 }) : []), [foods, left?.k, left?.p])
-  const meal = mealNow()
+  const own = useMemo(() => left ? fitIdeas(suggestFromOwn(left, foods, { target, limit: 6 }), left).slice(0, 4) : [],
+    [foods, left?.k, left?.p, left?.f, left?.c, target.kcal])
+  const suggestions = aiIdeas && fitIdeas(aiIdeas, left)
   const take = idea => {
     logMany(idea.items.map(x => ({ item: { n: x.n, per100: x.per100, ref: x.ref }, grams: x.g })), { d, m: meal })
     close(); toast(t('Added to {0}', mealName(meal).toLowerCase()))
@@ -308,8 +327,10 @@ function Suggest({ d, close }) {
     try {
       await agree()
       const { context, byId } = suggestContext({ remaining: left, target, meal: MEALS[meal], foods, wish })
+      if (onlySaved) context.onlySaved = true
       const r = await runFood({ kind: 'suggest', context }, { signal: ctl.signal, onWait: setWaited })
-      setAiIdeas(ideasFromAi(r.ideas, byId))
+      const ideas = onlySaved ? r.ideas.filter(idea => idea.items.every(x => byId.has(x.id))) : r.ideas
+      setAiIdeas(ideasFromAi(ideas, byId))
     } catch (e) { if (e.code !== 'cancelled') setError(foodErrorText(e)) }
     finally { setBusy(false); abort.current = null }
   }
@@ -336,17 +357,19 @@ function Suggest({ d, close }) {
       </div>
       {left.k < 80 && <div className="muted small">{t('You are at your target for today.')}</div>}
 
-      {!!aiIdeas?.length && <><h4 className="sec">{t('From the AI')}</h4><div className="list">{aiIdeas.map((idea, i) => <Idea key={i} idea={idea} />)}</div></>}
-      {aiIdeas && !aiIdeas.length && <div className="muted small" style={{ margin: '8px 0' }}>{t('The AI had nothing to add — the ideas below are from your own foods.')}</div>}
+      <Segmented className="nt-meal-select" options={MEALS.map((k, i) => ({ value: i, label: MEAL_NAME[k]() }))}
+        value={meal} onChange={v => { if (!busy) { setMeal(v); setAiIdeas(null) } }} />
+      <div className="nt-between"><span>{t('Only my products and favourites')}</span>
+        <Switch aria-label={t('Only my products and favourites')} checked={onlySaved} disabled={busy}
+          onChange={v => { setOnlySaved(v); setAiIdeas(null) }} />
+      </div>
+      {onlySaved && !foods.length && <p className="small muted">{t('Star a product to keep it here.')}</p>}
 
-      {!!own.length && <><h4 className="sec">{t('From what you usually eat')}</h4><div className="list">{own.map((idea, i) => <Idea key={i} idea={idea} />)}</div></>}
-      {!own.length && left.k >= 80 && <div className="muted small" style={{ margin: '8px 0' }}>{t('Log a few days of food and this starts suggesting portions of what you actually eat.')}</div>}
-
-      {ai && left.k >= 80 && <>
+      {ai && left.k >= 80 && (!onlySaved || foods.length > 0) && <>
         <h4 className="sec">{t('Ask the AI')}</h4>
         <div className="picker-search">
           <input ref={wishRef} className="input" maxLength={200} value={wish} disabled={busy} onFocus={onFocus}
-            placeholder={t('Anything you feel like? (optional)')} onChange={e => setWish(e.target.value)} />
+            placeholder={t('Anything you feel like? (optional)')} onChange={e => { setWish(e.target.value); setAiIdeas(null) }} />
         </div>
         {busy
           ? <>
@@ -356,10 +379,17 @@ function Suggest({ d, close }) {
           : <Button variant="tinted" icon="sparkles" onClick={ask}>{DEMO || hasFoodConsent(S) ? t('Suggest meals') : t('Agree and send')}</Button>}
         <div className="small dim" style={{ margin: '8px 2px 0', lineHeight: 1.4 }}>
           {DEMO ? t('Demo: nothing leaves this browser — the answer is canned.')
-            : t('Sent to {0}: what is left of today’s target, the names and values of foods you eat often, and what you typed. Nothing else from your diary or your training log.', provider.name)}
+            : t('Sent to {0}: remaining targets, product names and values, and your request.', provider.name)}
         </div>
         {error && <div className="small" role="alert" style={{ margin: '10px 2px 0', color: 'var(--red)', whiteSpace: 'pre-line' }}>{error}</div>}
       </>}
+
+      {!!suggestions?.length && <><h4 className="sec">{t('From the AI')}</h4><div className="list">{suggestions.map((idea, i) => <Idea key={i} idea={idea} />)}</div></>}
+      {suggestions && !suggestions.length && <div className="muted small" style={{ margin: '8px 0' }}>{t('The AI had nothing to add — the ideas below are from your own foods.')}</div>}
+
+      {!!own.length && <><h4 className="sec">{t('From what you usually eat')}</h4><div className="list">{own.map((idea, i) => <Idea key={i} idea={idea} />)}</div></>}
+      {!own.length && left.k >= 80 && <div className="muted small" style={{ margin: '8px 0' }}>{t('Log a few days of food and this starts suggesting portions of what you actually eat.')}</div>}
+
     </>}
     <div className="dim small" style={{ marginTop: 14, lineHeight: 1.45 }}>{t('Portions that fit your numbers — not dietary advice.')}</div>
   </>

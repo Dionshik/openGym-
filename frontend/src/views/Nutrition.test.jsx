@@ -68,7 +68,8 @@ describe('the day view', () => {
     expect(host.querySelector('.nt-kc').textContent).toContain('390')
     expect(host.querySelector('.nt-kc').textContent).toContain('2,000')
     expect(host.querySelector('.nt-left').textContent).toBe('1,610 left')
-    expect(host.querySelectorAll('.nt-bar')).toHaveLength(4)
+    expect(host.querySelectorAll('.nt-bar')).toHaveLength(3)
+    expect(host.querySelector('.nt-ring').textContent).toBe('20%')
     expect(host.textContent).toContain('What should I eat?')
   })
 
@@ -108,12 +109,93 @@ describe('the day view', () => {
   })
 })
 
+describe('calorie entry', () => {
+  it('copies a whole breakfast once to a new slot with independent ids and unchanged amounts', () => {
+    logFood(chicken, 200, { d: today, m: 0 })
+    logQuick({ n: 'Tea', k: 15 }, { d: today, m: 0 })
+    const day = render(<Nutrition />)
+    act(() => button(day, 'Copy meal · Breakfast').click())
+    const form = top()
+    act(() => button(form, 'Lunch').click())
+    const save = button(form, 'Copy meal')
+    act(() => { save.click(); save.click() })
+    const { log } = useStore.getState().S.nutrition
+    expect(log.map(r => [r.m, r.n, r.k])).toEqual([
+      [0, chicken.n, 330], [0, 'Tea', 15], [1, chicken.n, 330], [1, 'Tea', 15]
+    ])
+    expect(new Set(log.map(r => r.id)).size).toBe(4)
+    expect(useUI.getState().sheets).toHaveLength(0)
+  })
+
+  const top = () => {
+    const sheet = useUI.getState().sheets.at(-1)
+    return render(sheet.render(() => useUI.getState().closeSheet(sheet.id)))
+  }
+  const enter = (el, text) => act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, text)
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+
+  it('logs a decimal macro estimate on the selected day and meal, then edits calories independently', () => {
+    const day = render(<Nutrition />)
+    act(() => button(day, 'Previous day').click())
+    act(() => button(day, 'Quick add').click())
+    const form = top()
+    const macros = form.querySelectorAll('.nt-nutrient input')
+    enter(macros[0], '25.5')
+    enter(macros[1], '15')
+    enter(macros[2], '10')
+    expect(form.querySelector('.nt-calories input').placeholder).toBe('277')
+    act(() => button(form, 'Dinner').click())
+    act(() => button(form, 'Add').click())
+    const log = () => useStore.getState().S.nutrition.log
+    expect(log()).toHaveLength(1)
+    expect(log()[0]).toMatchObject({ k: 277, p: 25.5, f: 15, c: 10, m: 2, d: dayBefore(today, 1) })
+    const row = day.querySelector('.nt-row .swfront button.nt-entry')
+    expect(row.querySelector('.kc').textContent).toContain('277 kcal')
+    act(() => row.click())
+    const edit = top()
+    enter(edit.querySelector('.nt-calories input'), '320')
+    act(() => button(edit, 'Save').click())
+    expect(log()).toHaveLength(1)
+    expect(log()[0].k).toBe(320)
+    expect(day.querySelector('.nt-subtotal').textContent).toBe('320 kcal')
+  })
+
+  it('closes both stacked sheets when quick entry succeeds, leaving the correct meal selected', () => {
+    const day = render(<Nutrition />)
+    act(() => button(day, 'Add to lunch').click())
+    const search = top()
+    act(() => button(search, 'Quick add').click())
+    const form = top()
+    enter(form.querySelector('.nt-calories input'), '460')
+    act(() => button(form, 'Add').click())
+    expect(useUI.getState().sheets).toHaveLength(0)
+    expect(useStore.getState().S.nutrition.log[0]).toMatchObject({ k: 460, m: 1 })
+  })
+
+  it('keeps target changes in the form until saved and omits unset macro targets', () => {
+    setTargets({ mode: 'manual', kcal: 2000, p: 0, f: 0, c: 0 })
+    const day = render(<Nutrition />)
+    expect(day.querySelector('.nt-macros').textContent).not.toContain('/ 0')
+    act(() => button(day, 'Daily target').click())
+    const form = top()
+    act(() => button(form, 'Calculated').click())
+    expect(useStore.getState().S.nutrition.targets.mode).toBe('manual')
+    act(() => button(form, 'My own numbers').click())
+    enter(form.querySelector('.nt-calories input'), '2300')
+    expect(useStore.getState().S.nutrition.targets.kcal).toBe(2000)
+    act(() => button(form, 'Save').click())
+    expect(useStore.getState().S.nutrition.targets.kcal).toBe(2300)
+  })
+})
+
 describe('MacroBars', () => {
   it('turns red past the target and says by how much', () => {
     const host = render(<MacroBars totals={{ k: 2300, p: 100, f: 90, c: 200, n: 5 }} target={{ kcal: 2000, p: 150, f: 70, c: 200 }} />)
     expect(host.querySelector('.nt-left').className).toContain('over')
     expect(host.querySelector('.nt-left').textContent).toBe('300 over')
-    expect(host.querySelectorAll('.nt-bar.over')).toHaveLength(2)        // energy and fat
+    expect(host.querySelectorAll('.nt-ring.over,.nt-bar.over')).toHaveLength(2)        // energy and fat
   })
   it('says when the target moved for a training day', () => {
     const host = render(<MacroBars totals={{ k: 0, p: 0, f: 0, c: 0, n: 0 }} target={{ kcal: 2137, p: 150, f: 70, c: 234, shift: 137 }} />)
@@ -212,15 +294,18 @@ describe('stored photos on the two screens', () => {
   const bodyPhoto = (id, d) => ({ id: id.repeat(24), kind: 'body', pose: 'front', d, mime: 'image/jpeg', w: 1200, h: 1600, bytes: 300000, at: 1, thumb: true })
   const signedIn = (photos = null) => useStore.setState({ user: { id: 'u1' }, config: { photos: true }, photos })
 
-  it('a guest, and an instance that keeps no photos, see nothing of them', () => {
+  it('a guest has a local gallery link and no server photo controls', () => {
     let host = render(<Body />)
-    expect(host.textContent).not.toContain('Progress photos')
+    expect(host.textContent).toContain('Progress photos')
+    expect(host.querySelector('.ph-strip')).toBeNull()
+    expect(button(host, 'Front view')).toBeUndefined()
     host = render(<Nutrition />)
     expect(host.querySelectorAll('[aria-label^="Photo of the meal"]')).toHaveLength(0)
     useStore.setState({ user: { id: 'u1' }, config: { health: true } })
     expect(render(<Body />).textContent).not.toContain('Progress photos')
     useStore.setState({ user: null, config: { photos: true } })
-    expect(render(<Body />).textContent).not.toContain('Progress photos')
+    expect(button(render(<Body />), 'Front view')).toBeUndefined()
+    expect(render(<Nutrition />).querySelectorAll('[aria-label^="Photo of the meal"]')).toHaveLength(0)
   })
 
   // The admin switched the store off again; the member's pictures are still on the server. They
@@ -235,7 +320,9 @@ describe('stored photos on the two screens', () => {
     useStore.setState({ photosKept: 0 })
     expect(render(<Body />).textContent).not.toContain('Progress photos')
     useStore.setState({ user: null, photosKept: 3 })
-    expect(render(<Body />).textContent).not.toContain('Progress photos')
+    const guest = render(<Body />)
+    expect(button(guest, 'Delete them')).toBeUndefined()
+    expect(guest.textContent).not.toContain('still kept there')
   })
 
   it('the Body screen offers the four poses, says where the photos are kept, and compares once there are two', () => {

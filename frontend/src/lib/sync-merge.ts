@@ -536,6 +536,9 @@ const RESET_MAPS = ['exNotes', 'barWeights', 'exAliases', 'exShownName', 'progra
 // other device's copy brought the whole diary back over the reset (its merge is a union).
 const OWN_RESET = {
   diary: (S: SyncDoc | null | undefined) => list(S?.nutrition?.log).map(e => e?.id),
+  diaryDrinks: (S: SyncDoc | null | undefined) => list(S?.nutrition?.drinks).map(x => x?.id),
+  diaryFavorites: (S: SyncDoc | null | undefined) => list(S?.nutrition?.favorites).map(x => x?.id),
+  waterGoal: (S: SyncDoc | null | undefined) => isMap(S?.nutrition?.waterGoal) ? [String(S.nutrition.waterGoal.t ?? '')] : [],
   diaryFoods: (S: SyncDoc | null | undefined) => list(S?.nutrition?.foods).map(x => x?.id),
   diaryDays: (S: SyncDoc | null | undefined) => Object.keys(isMap(S?.nutrition?.days) ? S.nutrition.days : {}),
   diaryTargets: (S: SyncDoc | null | undefined) => (isMap(S?.nutrition?.targets) ? [String(S.nutrition.targets.t ?? '')] : []),
@@ -562,6 +565,10 @@ function ownSinceReset(out: SyncDoc, S: SyncDoc, at: number, ids: ResetIds | nul
       n.foods = list(n.foods).filter(x => (Number(x?.t) || 0) > at)
       n.days = {}
     }
+    const goneDrinks = named('diaryDrinks'), goneFavorites = named('diaryFavorites')
+    if (Array.isArray(n.drinks)) n.drinks = n.drinks.filter(e => ids ? !goneDrinks.has(String(e.id)) : Number(e.t) > at)
+    if (Array.isArray(n.favorites)) n.favorites = n.favorites.filter(e => ids ? !goneFavorites.has(String(e.id)) : Number(e.t) > at)
+    if (isMap(n.waterGoal) && !keep('waterGoal', n.waterGoal.t ?? '', n.waterGoal.t)) n.waterGoal = null
     if (isMap(n.targets) && !keep('diaryTargets', n.targets.t ?? '', n.targets.t)) n.targets = null
     out.nutrition = n
   }
