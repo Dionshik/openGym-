@@ -9,7 +9,7 @@
  *
  *   - the whole schema, sent to Gemini as `responseSchema`. That is an OpenAPI 3.0 subset: a
  *     keyword it does not define (maxItems, additionalProperties, …) is a 400, not a warning,
- *     and Gemini has no JSON-mode fallback here. geminiSchema() is the copy, and what it keeps
+ *     so avoid spending the repair round on it. geminiSchema() is the copy, and what it keeps
  *     and drops is what these tests assert.
  */
 import test from 'node:test';

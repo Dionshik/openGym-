@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api, apiBlob } from '../lib/api.js'
 import { artPost, generateIllustration, relatedImages, techniquePrompt } from '../lib/technique.js'
+import { JOB_ERRORS } from '../lib/coach-api.js'
 import { mediaStore } from '../lib/media-store.js'
 import { syncMedia } from '../lib/media-sync.js'
 import { exerciseNameText } from '../lib/format.ts'
@@ -11,6 +12,8 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { Button, Switch } from './ui.jsx'
 import { useMediaPicker } from './CustomMediaField.jsx'
+
+const artError = e => Object.hasOwn(JOB_ERRORS, e.artCode) ? JOB_ERRORS[e.artCode] : e.message
 
 const dataUrl = p => 'data:' + p.mime + ';base64,' + p.data
 const link = (url, prefix) => typeof url === 'string' && url.startsWith(prefix) ? url : undefined
@@ -105,7 +108,7 @@ function PersonalTechnique({ ex, onSelect }) {
         if (result.items) setItems(result.items)
         else setPreview(result)
       }
-    } catch (e) { if (!controller.signal.aborted) toast(e.message) }
+    } catch (e) { if (!controller.signal.aborted) toast(artError(e)) }
     finally { setBusy(false) }
   }
   const select = (mediaFrom, ref, mediaSource) => {
@@ -248,9 +251,11 @@ export function ArtSettings() {
       setCfg(saved)
       if (test) {
         ctl.current = new AbortController()
-        setSample(await generateIllustration(techniquePrompt({ n: 'Bodyweight squat', bp: 'legs' }), ctl.current.signal))
+        setSample(null)
+        const result = await generateIllustration(techniquePrompt({ n: 'Bodyweight squat', bp: 'legs' }), ctl.current.signal)
+        if (!ctl.current.signal.aborted) setSample(result)
       } else toast(t('Saved'))
-    } catch (e) { toast(e.message) }
+    } catch (e) { if (!ctl.current?.signal.aborted) toast(artError(e)) }
     finally { setBusy(false) }
   }
   return <div className="card training-fields">

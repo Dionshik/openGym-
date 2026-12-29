@@ -431,8 +431,9 @@ export function _resetLocal() {
 export const LOCAL_FOOD_CAP = 30
 let fooding = false
 
-export async function localFood(S, req = {}) {
+export async function localFood(S, req = {}, { signal } = {}) {
   const fail = (code, detail) => Object.assign(new Error(code), { code, detail: detail || null })
+  if (signal?.aborted) throw fail('cancelled')
   const kind = String(req.kind || '')
   if (!FOOD_KINDS.includes(kind)) throw fail('kind')
   const caption = cleanCaption(req.caption)
@@ -452,6 +453,8 @@ export async function localFood(S, req = {}) {
   const used = d.foodDaily && d.foodDaily.d === todayISO() ? d.foodDaily.n : 0
   if (used >= LOCAL_FOOD_CAP) throw fail('cap')
 
+  if (signal?.aborted) throw fail('cancelled')
+  if (fooding) throw fail('busy')
   fooding = true
   try {
     await saveCoachDevice({ foodDaily: { d: todayISO(), n: used + 1 } })
@@ -460,8 +463,9 @@ export async function localFood(S, req = {}) {
       adapter, cfg: cfgOf(d), kind, payload: buildFoodPayload(kind, { caption, context: req.context, lang: req.lang || S.lang || 'en', hasPhoto: !!image }),
       model: d.model || HTTP_PROVIDERS[d.provider].defaultModel, timeoutMs: timeoutFor(d.provider),
       images: image ? [image] : null, maxTokens: kind === 'meal' && !image ? 6000 : 3000,
-      invokeOpts: { env: envOf(d, key), fetch: nativeFetch }
+      invokeOpts: { env: envOf(d, key), fetch: nativeFetch, signal }
     })
+    if (signal?.aborted) throw fail('cancelled')
     if (!attempt.ok) {
       const detail = attempt.detail || (Array.isArray(attempt.errors) ? attempt.errors.slice(0, 3).map(String).join(' · ').slice(0, 300) : null)
       throw fail(attempt.errorClass || 'provider', detail)

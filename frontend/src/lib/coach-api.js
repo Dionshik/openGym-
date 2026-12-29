@@ -7,6 +7,7 @@
 
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { api } from './api.js'
+import { requestCode } from './coach-draft.js'
 import { DEMO } from './demo.js'
 import { MOBILE } from './mobile.js'
 import { t, tn, getLang } from './i18n.js'
@@ -60,7 +61,8 @@ const local = async () => {
 // at module level, because the plan the intake asks for is started on another screen.
 let awaited = null
 const track = r => {
-  if (r?.job?.id) awaited = r.job.id
+  if (!r?.job?.id) throw Object.assign(new Error(JOB_ERRORS.unusable), { code: 'unusable' })
+  awaited = r.job.id
   return r
 }
 export const awaitedJob = () => awaited
@@ -111,7 +113,7 @@ export async function lookupSelection(photo = false, signal) {
   // before the photo or text leaves, just as a chat message does.
   let info
   try { info = await disclosure() } catch (e) {
-    throw Object.assign(new Error('disclosure'), { code: e.status ? 'internal' : 'network' })
+    throw Object.assign(new Error('disclosure'), { code: requestCode(e) })
   }
   const cancelled = () => signal?.aborted || user?.id !== useStore.getState().user?.id
   if (cancelled()) throw Object.assign(new Error('cancelled'), { code: 'cancelled' })
@@ -268,9 +270,11 @@ export const matchExercises = async text => {
   if (LOCAL()) return (await local()).localMatch(S(), text)
   const selection = await lookupSelection()
   try {
-    return await api('/api/coach/match', { method: 'POST', body: JSON.stringify({ selection, text: String(text || '') }) })
+    const result = await api('/api/coach/match', { method: 'POST', body: JSON.stringify({ selection, text: String(text || '') }) })
+    if (!Array.isArray(result?.items)) throw Object.assign(new Error('unusable'), { code: 'bad-response' })
+    return result
   } catch (e) {
-    e.code = e.data?.code || (e.status ? 'internal' : 'network')
+    e.code = requestCode(e)
     throw e
   }
 }
@@ -351,6 +355,7 @@ export function useCoachStatus(active = true) {
 // module loads once, in English, before any locale pack has arrived, and a language picked later
 // would otherwise never reach these lines. The lookup is still JOB_ERRORS[cls].
 export const JOB_ERRORS = {
+  get session() { return t('Sign in') },
   get off() { return t('The Coach isn’t set up on this instance.') },
   get busy() { return t('The Coach is already thinking about your training.') },
   get cap() { return t('The Coach is taking a rest day. Try again tomorrow.') },

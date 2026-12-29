@@ -10,9 +10,8 @@ const versionOf = m => { const v = /^gemini-(\d+)(?:\.(\d+))?/.exec(m); return v
  *
  * responseSchema is an OpenAPI 3.0 subset, not JSON Schema: a keyword outside it is not ignored,
  * it is a 400 — `Unknown name "maxItems" at 'generation_config.response_schema.properties.
- * routines'` — and the job fails, because unlike the OpenAI shape this adapter has no
- * json_object fallback to retreat to (http.js only retries a provider that says it can do
- * without). The schemas in ../schemas.js are plain JSON Schema and carry maxItems on purpose
+ * routines'` — and a fallback would cost another request.
+ * The schemas in ../schemas.js are plain JSON Schema and carry maxItems on purpose
  * (they cap a small model's repetition under grammar sampling), so the copy sent to Gemini drops
  * what its subset cannot parse. Everything it does understand — type, properties, required,
  * items, enum, description — stays, so the answer is still constrained while it is decoded.
@@ -29,7 +28,7 @@ const UNSUPPORTED = new Set([
 // "This subtree cannot be expressed in Gemini's subset", as opposed to a JSON null.
 const MISS = Symbol('gemini-unsupported');
 
-function walk(node) {
+function walk(node, propertyMap = false) {
   if (Array.isArray(node)) {
     const out = [];
     for (const item of node) {
@@ -42,12 +41,14 @@ function walk(node) {
   if (node == null || typeof node !== 'object') return node;
   // anyOf/oneOf and $ref have no responseSchema equivalent, and neither does a union type:
   // dropping them would change what the schema means, so the schema is declined instead.
-  if ('anyOf' in node || 'oneOf' in node || '$ref' in node) return MISS;
+  if (!propertyMap && ('anyOf' in node || 'oneOf' in node || '$ref' in node)) return MISS;
   const out = {};
   for (const [key, value] of Object.entries(node)) {
-    if (UNSUPPORTED.has(key)) continue;
-    if (key === 'type' && typeof value !== 'string') return MISS;
-    const clean = walk(value);
+    // Under properties the keys are field names. In particular actions[].type
+    // and changes[].type each hold a schema object, not a union declaration.
+    if (!propertyMap && UNSUPPORTED.has(key)) continue;
+    if (!propertyMap && key === 'type' && typeof value !== 'string') return MISS;
+    const clean = walk(value, !propertyMap && key === 'properties');
     if (clean === MISS) return MISS;
     out[key] = clean;
   }

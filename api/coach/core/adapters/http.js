@@ -539,7 +539,11 @@ export function httpAdapter(spec) {
           // strict gateway that refuses with a 400 naming nothing (#804) loses the stream first,
           // before any rung of the ladder changes the request itself.
           if (status === 400 && useStream && (/\bstream/i.test(msg) || (spec.compatLadder && !namedRungs(msg) && !isModelGone(status, msg))) && stopStreaming()) continue;
-          if (!reasoningRefusal && RETRY_STATUSES.has(status) && transientRetries < RETRY_DELAYS_MS.length && !(signal && signal.aborted)) {
+          // An exhausted daily allowance cannot recover during a two-second pause.
+          // Keep the normal retries for short rate limits and overload.
+          const hardQuota = id === 'gemini' && status === 429 &&
+            /per[_ ]?day|daily quota|limit:\s*0\b|billing disabled|insufficient_quota/i.test(msg);
+          if (!hardQuota && !reasoningRefusal && RETRY_STATUSES.has(status) && transientRetries < RETRY_DELAYS_MS.length && !(signal && signal.aborted)) {
             await sleep(opts.retryDelayMs != null ? opts.retryDelayMs : RETRY_DELAYS_MS[transientRetries], signal);
             transientRetries++;
             continue;
@@ -588,7 +592,10 @@ export function httpAdapter(spec) {
             const last = `${status} ${shownError(spec, data, 200)}`;
             return { code: 1, text: '', stderr: last === firstRefusal ? `${firstRefusal} (also tried ${steps.length} compatibility fallbacks)` : `${firstRefusal} (fallbacks tried: ${steps.join(', ')}; last answer: ${last})`.slice(0, 600) };
           }
-          return { code: 1, text: '', stderr: `${status} ${refusal(res, env, shownError(spec, data, 280))}` };
+          // Only a request that actually carried a schema can benefit from removing it.
+          const schemaSent = id === 'gemini' && !!body.generationConfig?.responseSchema;
+          return { code: 1, text: '', stderr: `${status} ${refusal(res, env, shownError(spec, data, 280))}`,
+            ...(schemaSent ? { schemaSent: true } : {}) };
         }
         if (data === null) return { code: 1, text: '', stderr: notJson(text, base) };
         let out;

@@ -51,6 +51,17 @@ test('LocalAI and Gemini use distinct image adapters with text only and reject o
   await assert.rejects(generateArt(cfg, prompt, coach, async () => Response.json({ data: [{ url: 'https://other.test/generated-images/x.png' }] })), /no image/);
 });
 
+test('image provider failures carry a safe class without returning provider text or retrying generation', async () => {
+  for (const [status, code] of [[401, 'auth'], [429, 'quota'], [503, 'outage'], [504, 'timeout']]) {
+    let calls = 0;
+    await assert.rejects(generateArt({ ...cfg, provider: 'gemini' }, 'test', coach, async () => {
+      calls++;
+      return Response.json({ error: 'private-provider-text' }, { status });
+    }), e => e.artCode === code && !e.message.includes('private-provider-text'));
+    assert.equal(calls, 1);
+  }
+});
+
 test('private preview, daily limit, ownership, approval and durable replacement', async t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-art-'));
   t.after(() => fs.rmSync(dir, { force: true, recursive: true }));

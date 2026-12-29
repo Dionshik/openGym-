@@ -62,7 +62,8 @@ export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutM
     const text = r.stderr || r.text || '';
     const failure = classifyFailure({ text });
     const blind = pictures && failure === 'provider' && /image|vision|multimodal|multi-modal|mmproj/i.test(text);
-    return { ok: false, errorClass: blind ? 'novision' : failure, detail: redact(text) };
+    return { ok: false, errorClass: blind ? 'novision' : failure, detail: redact(text),
+      ...(r.schemaSent && failure === 'schema' ? { schemaRejected: true } : {}) };
 
   }
 
@@ -152,14 +153,12 @@ export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutM
 /** The whole loop: one attempt, then one repair round if the answer was fixable (FR-48). */
 export async function runPipeline(opts) {
   let attempt = await attemptOnce(opts, null);
-  // The connectivity test has no responseSchema. A Gemini deployment can
-  // accept that test yet refuse the nested exercise schema. Spend the single
-  // retry on JSON mode and keep the same validator and provider.
-  if (!attempt.ok && opts.kind === 'match' && opts.adapter.id === 'gemini' &&
-      attempt.errorClass === 'schema' && !opts.invokeOpts?.signal?.aborted) {
+  // Use the one repair attempt for a refused Gemini schema. Web searches and
+  // unsupported schemas already omit it. Never replay those requests unchanged.
+  if (attempt.schemaRejected && opts.adapter.id === 'gemini' && !opts.invokeOpts?.signal?.aborted) {
     return attemptOnce({ ...opts, invokeOpts: { ...opts.invokeOpts, schema: null } }, null);
   }
-  if (!attempt.ok && attempt.repairable) {
+  if (!attempt.ok && attempt.repairable && !opts.invokeOpts?.signal?.aborted) {
     // One repair round, then done. Two failures is a provider problem, not a prompting
     // problem, and a retry loop against a paid API is a bad way to find out.
     attempt = await attemptOnce(opts, { previous: attempt.raw, errors: attempt.errors });

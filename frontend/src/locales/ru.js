@@ -1,5 +1,8 @@
 // Russian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  "Local draft. Check the products and estimated portions.": "Черновик из справочника. Проверьте продукты и примерный вес порций.",
+  "Not recognised: {0}": "Не удалось распознать: {0}",
+  "Change product": "Заменить продукт",
   "Add ingredient": "Добавить ингредиент",
   "Add ingredients and weigh the finished dish to get nutrition per 100 g.": "Добавьте ингредиенты и укажите вес готового блюда. Калории и БЖУ на 100 г рассчитаются автоматически.",
   "Analytics": "Аналитика",

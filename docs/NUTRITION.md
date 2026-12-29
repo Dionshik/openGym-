@@ -143,6 +143,14 @@ appears otherwise.
 | **Photo of the label** | the photo | per-100 g values, opened in the product form |
 | **What should I eat?** → *Ask the AI* | what is left of today's target, the names and per-100 g values of up to 40 favourites, recipes, personal products, frequent foods or staples, and your wish | a few meals with weights |
 
+If a Gemini food request fails because the output schema was refused, openGym retries
+once using JSON mode with the same provider and validates the result as usual. If the
+description still fails or comes back empty, the app tries to match a short food list
+against saved products and the built-in catalogue on the device. It shows the reason,
+the original fragments, any unmatched items and the estimated weights. A generic product
+can differ from the brand you ate. Tap the pencil to replace it and check the grams before
+adding. Cancelling leaves the description unsaved.
+
 The **Only my products and favourites** switch limits suggestions to that list, including
 saved recipes. The app checks returned IDs, recalculates portions from the stored product
 values and ranks suggestions against remaining macros. Review before adding.

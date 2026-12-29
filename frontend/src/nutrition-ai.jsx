@@ -23,12 +23,13 @@ import { targetsFor } from './lib/nutrition-targets.js'
 import { loadFoods, foodFromRow } from './lib/food-search.js'
 import { suggestFromOwn } from './lib/food-suggest.js'
 import { foodAiState, hasFoodConsent, draftFromMeal, suggestContext, ideasFromAi, FOOD_CONSENT_VERSION } from './lib/food-ai.js'
+import { localMealDraft } from './lib/food-text.js'
 import { runFood, foodErrorText } from './lib/food-api.js'
 import { fileToJpeg } from './lib/image-prep.js'
 import { photosAvailable } from './lib/photos.js'
 import { logMany } from './nutrition-actions.js'
 import { addPhoto, photoError } from './photo-actions.js'
-import { foodFormSheet, amountSheet, mealName, mealNow, macroLine, fmt1, MEAL_NAME } from './nutrition-sheets.jsx'
+import { addFoodSheet, foodFormSheet, amountSheet, mealName, mealNow, macroLine, fmt1, MEAL_NAME } from './nutrition-sheets.jsx'
 import { useSheetKeyboard } from './lib/use-sheet-keyboard.js'
 import { Dictate } from './components/FoodCapture.jsx'
 import { favoriteFoods, fitIdeas, ownPick } from './lib/nutrition-tools.js'
@@ -115,6 +116,21 @@ function ReadSheet({ mode, d, m, onLogged, close }) {
     try { setPic(await fileToJpeg(file)); setOriginal(file) } catch { setError(t('That picture could not be read — try another one.')) }
   }
 
+  const showError = async (reason, ctl) => {
+    if (mode === 'describe' && !ctl.signal.aborted) {
+      const generic = await loadFoods().catch(() => [])
+      if (ctl.signal.aborted) return
+      const local = localMealDraft(caption, { generic, own: myFoods(nutritionOf(S)), lang: getLang() })
+      if (local.rows.length) {
+        setDraft({ ...local, fallback: reason })
+        setPhase('draft')
+        return
+      }
+    }
+    setError(reason)
+    setPhase('input')
+  }
+
   const send = async () => {
     if (needsPic && !pic) { setError(t('Add a photo first.')); return }
     if (mode === 'describe' && !caption.trim()) { setError(t('Describe the meal first.')); return }
@@ -137,12 +153,12 @@ function ReadSheet({ mode, d, m, onLogged, close }) {
       }
       const generic = await loadFoods().catch(() => [])
       const rows = draftFromMeal(r.items, { generic, lang: getLang() }).map((x, i) => ({ ...x, key: i }))
-      if (!rows.length) { setError(r.note || t('No food was found in that.')); setPhase('input'); return }
+      if (!rows.length) { await showError(r.note || t('No food was found in that.'), ctl); return }
       setDraft({ rows, note: r.note })
       setPhase('draft')
     } catch (e) {
-      if (e.code !== 'cancelled') setError(foodErrorText(e))
-      setPhase('input')
+      if (e.code === 'cancelled' || ctl.signal.aborted) setPhase('input')
+      else await showError(foodErrorText(e), ctl)
     } finally { abort.current = null }
   }
 
@@ -226,7 +242,12 @@ export function Draft({ photo = false, draft, setDraft, meal, setMeal, d, close,
   }
   return <>
     <h3>{t('Check and correct')}</h3>
-    {!photo && <p className="small muted nt-voice-note">{t('Review each meal and portion before saving.')}</p>}
+    {draft.fallback && <div role="status" className="nt-voice-note">
+      <b>{t('Local draft. Check the products and estimated portions.')}</b>
+      <div>{draft.fallback}</div>
+      {!!draft.missed?.length && <div className="nt-warn">{t('Not recognised: {0}', draft.missed.join(', '))}</div>}
+    </div>}
+    {!photo && !draft.fallback && <p className="small muted nt-voice-note">{t('Review each meal and portion before saving.')}</p>}
     {photo && <div className="muted small" style={{ marginBottom: 10 }}>{t('This is an estimate. Photos routinely miss by a third or more — fix the weights you know before adding.')}</div>}
     <div className="list">
       {rows.map(r => {
@@ -234,7 +255,13 @@ export function Draft({ photo = false, draft, setDraft, meal, setMeal, d, close,
         return <div key={r.key} className="nt-draft">
           <div className="row between" style={{ gap: 8 }}>
             <div style={{ minWidth: 0 }}>
-              <div className="tt">{r.n}</div>
+              {r.original && <div className="ss">“{r.original}”</div>}
+              <button type="button" className="tt nt-change-food" aria-label={t('Change product') + ' · ' + r.n}
+                onClick={() => addFoodSheet({ onIngredient: item => set(r.key, {
+                  n: item.n, ref: item.ref, per100: item.per100, src: 'table', fixed: false
+                }) })}>
+                <span>{r.n}</span><Icon name="pencil" />
+              </button>
               <div className="ss">
                 {v.k} {t('kcal')} · {t('P')} {fmt1(v.p)} · {t('Fat').charAt(0)} {fmt1(v.f)} · {t('C')} {fmt1(v.c)}
                 {' · '}<span className={r.src === 'table' ? '' : 'nt-est'}>{r.src === 'table' ? t('values from the food table') : r.conf === 'low' ? t('AI guess') : t('AI estimate')}</span>

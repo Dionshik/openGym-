@@ -132,7 +132,7 @@ async function run({ job, payload }) {
       invokeOpts: { jobDir, env, fetch: fetchFor(jobs.TIMEOUT_MS, cfg), signal: job.ctl.signal }
     });
     if (job.endedAt) return;                     // cancelled while the provider was thinking
-    if (!attempt.ok) return end(job, { code: attempt.errorClass || 'provider', detail: attempt.detail });
+    if (!attempt.ok) return end(job, { code: attempt.errorClass || 'provider', detail: attempt.detail || jobs.whyUnusable(attempt.errors) });
     // Resolved against the whole shared pool, as a lookup is: "the sled thing Ann added" should
     // be found. Only the payload above went to the provider.
     const S = jobs.readState(job.uid);

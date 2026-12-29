@@ -318,6 +318,38 @@ test('Gemini exercise lookup retries schema refusals as JSON and checks the actu
   assert.equal(seen.length, 1);
 });
 
+test('Gemini text meals use JSON fallback on a schema refusal and return three foods without logging the caption', async t => {
+  seen.length = 0;
+  cfg.save({ enabled: true, provider: 'gemini', authMode: 'instance', chooseProvider: false,
+    auth: {}, boundUid: {}, models: { gemini: 'gem-food' }, log: [],
+    providerOptions: { gemini: { baseUrl: BASE } } });
+  await call('POST /api/admin/coach/connect', { provider: 'gemini', type: 'apikey', token: 'test-secret' });
+  writeState(DIR, admin.id, { lang: 'ru', coach: { foodConsent: { agreedAt: '2026-01-01' } } });
+  rejectGeminiSchema = true;
+  t.after(() => { rejectGeminiSchema = false; });
+  const caption = 'йогурт чудо, чай плюс две небольшие зефирки';
+  answerWith = { coach_contract: 1, items: [
+    { name: 'Йогурт Чудо', grams: 115, kcal100: 102 },
+    { name: 'Чай', grams: 250, kcal100: 1 },
+    { name: 'Зефир', grams: 60, kcal100: 318 }
+  ] };
+  const food = await import('../coach/food-jobs.js');
+  const start = await call('POST /api/coach/food', { kind: 'meal', caption, lang: 'ru' });
+  assert.equal(start.status, 202);
+  const poll = () => food.get(admin.id, start.body.job.id);
+  for (let i = 0; i < 200 && ['running', 'queued'].includes(poll().state); i++) {
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+  assert.equal(poll().state, 'done');
+  assert.deepEqual(poll().result.items.map(x => x.grams), [115, 250, 60]);
+  assert.equal(seen.length, 2);
+  assert.ok(seen[0].body.generationConfig.responseSchema);
+  assert.equal(seen[1].body.generationConfig.responseSchema, undefined);
+  assert.ok(seen.every(r => r.url.startsWith('/v1beta/models/gem-food:') &&
+    r.body.contents[0].parts[0].text.includes(caption)));
+  assert.doesNotMatch(JSON.stringify(cfg.load().log), /йогурт|зефир|test-secret/i);
+});
+
 test('the dedicated Gemini test uses its own key and model with LocalAI selected', async () => {
   seen.length = 0;
   cfg.save({ enabled: true, provider: 'compatible', authMode: 'instance', auth: {}, boundUid: {},

@@ -210,7 +210,10 @@
 @media (prefers-reduced-motion:reduce){.nt-busy .icn{animation:none}}
 .nt-draft{background:var(--surface);border-radius:var(--r-card);padding:11px 12px;display:flex;flex-direction:column;gap:8px}
 .nt-draft .tt{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nt-draft .ss{font-size:13px;color:var(--label-2);margin-top:1px}
+.nt-draft .nt-change-food{display:flex;align-items:center;text-align:start;gap:6px;max-width:100%;min-height:36px;font-weight:600}
+.nt-change-food span{white-space:normal;overflow-wrap:anywhere}
+.nt-change-food .icn{flex:none;color:var(--acc-ink);width:16px}
+.nt-draft .ss{overflow-wrap:anywhere;font-size:13px;color:var(--label-2);margin-top:1px}
 .nt-est{color:var(--orange)}
 .nt-idea{background:var(--surface);border-radius:var(--r-card);padding:12px 14px}
 .nt-idea .ss{font-size:13px;color:var(--label-2)}

@@ -1,4 +1,7 @@
 export default {
+  "Local draft. Check the products and estimated portions.": "Local draft. Check the products and estimated portions.",
+  "Not recognised: {0}": "Not recognised: {0}",
+  "Change product": "Change product",
   "Add ingredient": "Add ingredient",
   "Add ingredients and weigh the finished dish to get nutrition per 100 g.": "Add ingredients and weigh the finished dish to get nutrition per 100 g.",
   "Analytics": "Analytics",

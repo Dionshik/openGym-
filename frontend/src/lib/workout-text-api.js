@@ -6,7 +6,7 @@
 // the same pipeline itself, as the rest of the Coach does. Either way the caller gets the
 // resolved draft or an Error with `code` set to the failure class.
 
-import { api } from './api.js'
+import { serverDraft, draftFailure as fail } from './coach-draft.js'
 import { DEMO } from './demo.js'
 import { MOBILE } from './mobile.js'
 import { t } from './i18n.js'
@@ -14,17 +14,7 @@ import { todayISO } from './format.ts'
 import { useStore } from '../store/useStore.js'
 import { lookupErrorText, lookupSelection } from './coach-api.js'
 
-const POLL_MS = 2000
-const MAX_WAIT_MS = 30 * 60000      // a ceiling of last resort; the server's own budget ends the job first
-
 const LOCAL = () => MOBILE && useStore.getState().coachLocal?.mode === 'byok'
-const fail = (code, detail) => Object.assign(new Error(code), { code, detail: detail || null })
-const sleep = (ms, signal) => new Promise(resolve => {
-  // An abort that already happened would never fire its listener: settle at once.
-  if (signal?.aborted) { resolve(); return }
-  const tm = setTimeout(resolve, ms)
-  signal?.addEventListener('abort', () => { clearTimeout(tm); resolve() }, { once: true })
-})
 
 /**
  * @param {string} text
@@ -39,33 +29,7 @@ export async function readWorkoutText(text, { signal, onWait } = {}) {
   if (LOCAL()) return kept(await (await import('./coach-local.js')).localLogText(useStore.getState().S, text, today, { signal }))
 
   const selection = await lookupSelection(false, signal)
-  let job
-  try { job = (await api('/api/coach/logtext', { method: 'POST', body: JSON.stringify({ selection, text: String(text || ''), today }) })).job }
-  catch (e) { throw fail(e.data?.code || (e.status ? 'internal' : 'network')) }
-
-  const cancel = () => {
-    api('/api/coach/logtext/cancel', { method: 'POST', body: JSON.stringify({ id: job.id }) }).catch(() => {})
-    return fail('cancelled')
-  }
-  const started = Date.now()
-  let misses = 0
-  for (;;) {
-    await sleep(POLL_MS, signal)
-    if (signal?.aborted) throw cancel()
-    let s
-    try { s = await api('/api/coach/logtext/job?id=' + encodeURIComponent(job.id)); misses = 0 }
-    catch (e) {
-      // A dropped poll is not a failed job: the phone walked through a dead spot.
-      if (++misses > 15) throw fail(e.status ? 'internal' : 'network')
-      continue
-    }
-    // Cancelled while that poll was in flight: the answer it brought is not wanted.
-    if (signal?.aborted) throw cancel()
-    if (s.state === 'done') return s.result
-    if (s.state === 'failed') throw fail(s.code || 'provider')
-    onWait?.(Date.now() - started)
-    if (Date.now() - started > MAX_WAIT_MS) throw fail('timeout')
-  }
+  return serverDraft('/api/coach/logtext', { selection, text: String(text || ''), today }, { signal, onWait })
 }
 
 // The classes a typed-out workout can fail with that the lookup's wording does not cover.

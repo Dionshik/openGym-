@@ -29,13 +29,30 @@ export function relatedImages(ex, query) {
 export const artPost = (path, body) => api('/api/' + path, { method: 'POST', body: JSON.stringify(body) })
 
 export async function generateIllustration(prompt, signal) {
+  const failed = (code, message = 'Image generation failed') => Object.assign(new Error(message), { artCode: code })
+  if (signal.aborted) throw new Error('Cancelled')
   const job = await artPost('illustrations/generate', { prompt })
+  if (!job?.id) throw failed('unusable')
+  const started = Date.now()
+  let misses = 0
   while (!signal.aborted) {
     await new Promise(resolve => setTimeout(resolve, 1500))
     if (signal.aborted) break
-    const r = await api('/api/illustrations/job?id=' + encodeURIComponent(job.id), { signal })
-    if (r.error) throw new Error(r.error)
-    if (r.result) return r.result
+    if (Date.now() - started > 600000) throw failed('timeout')
+    let r
+    try {
+      r = await api('/api/illustrations/job?id=' + encodeURIComponent(job.id), { signal })
+      misses = 0
+    } catch (e) {
+      if (signal.aborted) break
+      if (e.status && e.status < 500) throw e
+      if (++misses > 3) throw failed(e.code === 'timeout' ? 'timeout' : 'unreachable')
+      continue
+    }
+    if (signal.aborted) break
+    if (r?.error) throw failed(r.code, r.error)
+    if (r?.result?.data && r.result.mime && r.result.mediaSource) return r.result
+    if (!r?.running) throw failed('unusable')
   }
   throw new Error('Cancelled')
 }

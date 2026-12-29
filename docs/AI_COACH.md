@@ -789,7 +789,13 @@ you that has not:
   an exercise names one that is actually in that routine.
 - **cited its evidence.** A change with no `why` is refused.
 
-A rejected answer gets **one** repair round, with the errors handed back verbatim. Two failures
+When Gemini explicitly refuses a response schema, the app uses the single retry to ask
+the same model for JSON without that schema. The same validators check the result. A web
+search or a review that already omitted the schema skips that retry. An invalid key or
+an explicit daily quota refusal stops the request. Short rate limits and connection
+failures retain the transport's bounded retries.
+
+A malformed answer normally gets **one** repair round, with the errors handed back verbatim. Two failures
 is a provider problem rather than a prompting problem, and a retry loop against a paid account
 is a bad way to find that out.
 

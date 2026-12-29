@@ -211,6 +211,14 @@ it('picks the destination before consent for each manual request, separately fro
   expect(askProvider).toHaveBeenCalledTimes(3)
 })
 
+it('keeps actionable food provider failures distinct from an internal server error', async () => {
+  const { foodErrorText } = await import('./food-api.js')
+  const codes = ['internal', 'quota', 'schema', 'outage', 'unreachable', 'cutoff']
+  const messages = codes.map(code => foodErrorText({ code }))
+  expect(new Set(messages).size).toBe(codes.length)
+  expect(messages.every(Boolean)).toBe(true)
+})
+
 it('looks up the current choices on an already-open phone and cancels before any photo upload', async () => {
   const { runFood } = await import('./food-api.js')
   const { matchExercises } = await import('./coach-api.js')
@@ -222,6 +230,7 @@ it('looks up the current choices on an already-open phone and cancels before any
   await expect(runFood({ kind: 'meal', image: 'mock-picture' })).rejects.toMatchObject({ code: 'cancelled' })
   expect(askProvider).toHaveBeenCalledWith([local, gemini], true)
   expect(jobCalls()).toHaveLength(0)
+  vi.mocked(api).mockResolvedValueOnce(mocks.disclosure).mockResolvedValueOnce({ items: [] })
   await matchExercises('Присед')
   expect(JSON.parse(jobCalls()[0][1].body).selection).toEqual(gemini)
   expect(askAiConsent).not.toHaveBeenCalled()

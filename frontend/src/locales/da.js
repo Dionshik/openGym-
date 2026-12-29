@@ -1,6 +1,9 @@
 // Danish UI strings. Keys are the English source strings (see lib/i18n.js).
 // Started by @jonasdkgit (#1039); the strings the app learnt since were filled in by the maintainer.
 export default {
+  "Local draft. Check the products and estimated portions.": "Local draft. Check the products and estimated portions.",
+  "Not recognised: {0}": "Not recognised: {0}",
+  "Change product": "Change product",
   "Add ingredient": "Add ingredient",
   "Add ingredients and weigh the finished dish to get nutrition per 100 g.": "Add ingredients and weigh the finished dish to get nutrition per 100 g.",
   "Analytics": "Analytics",

@@ -331,7 +331,7 @@ function AddFood({ d, m, extra, close, onIngredient }) {
   </FoodSheet>
 }
 /** `extra({ d, m, close })` renders more chips in the action row — the AI entry points. */
-export const addFoodSheet = ({ d = todayISO(), m = mealNow(), extra } = {}) => ui().openSheet(close => <AddFood d={d} m={m} extra={extra} close={close} />)
+export const addFoodSheet = ({ d = todayISO(), m = mealNow(), extra, onIngredient } = {}) => ui().openSheet(close => <AddFood d={d} m={m} extra={extra} onIngredient={onIngredient} close={close} />)
 
 /* ============================ the target ============================ */
 

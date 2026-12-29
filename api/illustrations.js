@@ -16,7 +16,12 @@ const fail = (status, error) => { throw Object.assign(new Error(error), { status
 
 async function bytes(fetcher, url, init, limit) {
   const res = await fetcher(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(120000) });
-  if (!res.ok) fail(502, 'Image service returned HTTP ' + res.status);
+  if (!res.ok) {
+    // Surface the class, never the provider body, which can include a prompt or credential.
+    const code = [401, 403].includes(res.status) ? 'auth' : [402, 429].includes(res.status) ? 'quota'
+      : res.status === 408 || res.status === 504 ? 'timeout' : res.status >= 500 ? 'outage' : 'provider';
+    throw Object.assign(new Error('Image service returned HTTP ' + res.status), { status: 502, artCode: code });
+  }
   const chunks = [];
   let size = 0;
   for await (const chunk of res.body) {
@@ -187,7 +192,13 @@ export function createIllustrations({ dataDir, atomicWrite, secret, media, coach
           jobs.set(uid, job);
           generateArt(cfg, prompt, coach, fetcher)
             .then(buf => { job.result = preview(uid, buf, { kind: 'ai', provider: cfg.provider, model: cfg.model }); })
-            .catch(e => { job.error = e.status ? e.message : 'Image generation failed'; })
+            .catch(e => {
+              job.error = e.status ? e.message : 'Image generation failed';
+              if (e.artCode) job.code = e.artCode;
+              else if (e.name === 'TimeoutError' || e.name === 'AbortError') job.code = 'timeout';
+              else if (e instanceof SyntaxError || e.message === 'The model returned no image') job.code = 'unusable';
+              else if (!e.status) job.code = 'unreachable';
+            })
             .finally(() => { job.running = false; });
           setTimeout(() => { if (jobs.get(uid) === job) jobs.delete(uid); }, 600000).unref();
           return { id: job.id };

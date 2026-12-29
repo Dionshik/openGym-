@@ -139,7 +139,10 @@ async function run({ job, payload, image }) {
       invokeOpts: { jobDir, env, fetch: fetchFor(jobs.TIMEOUT_MS, cfg), signal: job.ctl.signal }
     });
     if (job.endedAt) return;                     // cancelled while the provider was thinking
-    if (!attempt.ok) return end(job, { code: attempt.errorClass || 'provider', detail: attempt.detail });
+    if (!attempt.ok) {
+      const detail = attempt.detail || jobs.whyUnusable(attempt.errors);
+      return end(job, { code: attempt.errorClass || 'provider', detail });
+    }
     end(job, { result: attempt.result });
   } finally {
     jobs.cleanJobDir(jobDir);
