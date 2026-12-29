@@ -609,10 +609,18 @@ export async function match(uid, text, selection) {
     const attempt = await runPipeline({
       adapter, cfg, kind: 'match', payload: buildMatchPayload(S, asked),
       model: cfgStore.modelFor(cfg), timeoutMs: MATCH_TIMEOUT_MS,
-      invokeOpts: { jobDir, env, fetch: fetchFor(MATCH_TIMEOUT_MS, cfg) }
+      invokeOpts: {
+        jobDir, env, fetch: fetchFor(MATCH_TIMEOUT_MS, cfg),
+        // A retry shares the original deadline, inside the proxy's 60s window.
+        ...(cfg.provider === 'gemini' ? { signal: AbortSignal.timeout(MATCH_TIMEOUT_MS) } : {})
+      }
     });
     if (!attempt.ok) {
-      log('failed', attempt.errorClass, attempt.detail);
+      // Never log the prompt or raw answer. For a failed validation the
+      // parser's fixed error messages tell the admin what could not be read.
+      const detail = cfg.provider === 'gemini' && attempt.errorClass === 'unusable'
+        ? attempt.errors?.[0] : attempt.detail;
+      log('failed', attempt.errorClass, detail);
       throw new CoachError(attempt.errorClass || 'provider', 'the lookup failed');
     }
     log('ready');

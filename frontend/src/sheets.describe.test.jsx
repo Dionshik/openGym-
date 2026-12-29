@@ -147,6 +147,25 @@ describe('describe an exercise in your own words', () => {
     expect(host.querySelector('.search input')).toBeTruthy()     // back to the ordinary picker
   })
 
+  it('does not present a previous match as the answer to a failed lookup', async () => {
+    withCoach({ S: { ...structuredClone(DEF), coach: { consent: { agreedAt: 'x', version: 1 } } } })
+    matchExercises.mockResolvedValueOnce(answer).mockRejectedValueOnce(Object.assign(new Error('x'), { code: 'unusable' }))
+    exercisePicker(vi.fn())
+    const host = renderTop()
+    act(() => rowByText(host, 'Describe it in your own words').click())
+    const search = async text => {
+      act(() => type(host.querySelector('textarea'), text))
+      await act(async () => { button(host, 'Find exercises').click() })
+      await flush()
+    }
+    await search('жим лёжа')
+    expect(rowByText(host, 'barbell bench press')).toBeTruthy()
+    await search('подтягивания')
+    expect(host.querySelector('[role="alert"]')).toBeTruthy()
+    expect(rowByText(host, 'barbell bench press')).toBeUndefined()
+    expect(host.querySelector('textarea').value).toBe('подтягивания')
+  })
+
   it('says so when the text named no exercise', async () => {
     withCoach({ S: { ...structuredClone(DEF), coach: { consent: { agreedAt: 'x', version: 1 } } } })
     matchExercises.mockResolvedValue({ items: [] })

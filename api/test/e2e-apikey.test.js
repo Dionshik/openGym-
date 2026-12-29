@@ -31,6 +31,7 @@ const REVIEW_CHANGE = {
 };
 let answerWith = REVIEW_NOCHANGE;
 let failFirst = 0;
+let rejectGeminiSchema = false;
 const server = http.createServer((req, res) => {
   let body = '';
   req.on('data', c => { body += c; });
@@ -42,6 +43,9 @@ const server = http.createServer((req, res) => {
     if (req.method === 'GET' && req.url.startsWith('/v1/models') && !req.url.startsWith('/v1beta')) return send(200, { data: [{ id: 'model-a' }, { id: 'model-b' }] });
     if (req.method === 'GET' && req.url.startsWith('/v1beta/models')) return send(200, { models: [{ name: 'models/gem-a', supportedGenerationMethods: ['generateContent'] }] });
     if (failFirst > 0) { failFirst--; return send(529, { error: { type: 'overloaded_error', message: 'Overloaded' } }); }
+    if (rejectGeminiSchema && rec.body?.generationConfig?.responseSchema) {
+      return send(400, { error: { message: 'Invalid generation_config.response_schema.properties.items' } });
+    }
     const text = JSON.stringify(answerWith);
     if (req.url === '/v1/messages') return send(200, { content: [{ type: 'text', text }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
     // Chat Completions and Gemini answer a stream for real, in chunks, the way they do (#1035).
@@ -271,6 +275,47 @@ test('manual provider choices are isolated, consented, and rechecked after queui
   const status = await settle(admin.id);
   assert.equal(status.last.errorClass, 'off');
   assert.equal(seen.length, 0);
+});
+
+test('Gemini exercise lookup retries schema refusals as JSON and checks the actual exercise against the catalogue', async t => {
+  seen.length = 0;
+  cfg.save({ enabled: true, provider: 'compatible', authMode: 'instance', chooseProvider: true,
+    auth: {}, boundUid: {}, models: { compatible: 'local', gemini: 'gem-text' },
+    providerOptions: { compatible: { baseUrl: BASE }, gemini: { baseUrl: BASE } } });
+  await call('POST /api/admin/coach/connect', { provider: 'gemini', type: 'apikey', token: 'test-secret' });
+  writeState(DIR, admin.id, { lang: 'ru', coach: { lookupConsent: { agreedAt: '2026-01-01' } },
+    customEx: [{ id: 'fly', n: 'Pec Dock' }] });
+  const lookup = text => call('POST /api/coach/match', { text, selection: { provider: 'gemini', host: new URL(BASE).host } });
+  const text = 'жим штанги лёжа';
+  rejectGeminiSchema = true;
+  t.after(() => { rejectGeminiSchema = false; });
+  answerWith = { coach_contract: 1, items: [{ names: ['barbell bench press'], customId: 'fly', create: { name: text } }] };
+  const result = await lookup(text);
+  assert.equal(result.status, 200);
+  assert.equal(result.body.items[0].said, text);
+  assert.equal(result.body.items[0].matches[0].id, '0025');
+  assert.equal(seen.length, 2);
+  assert.ok(seen[0].body.generationConfig.responseSchema);
+  assert.equal(seen[1].body.generationConfig.responseSchema, undefined);
+  assert.equal(seen[1].body.generationConfig.responseMimeType, 'application/json');
+  assert.deepEqual(seen[1].body.contents, seen[0].body.contents);
+  assert.ok(seen.every(r => r.url.startsWith('/v1beta/models/gem-text:') &&
+    r.headers['x-goog-api-key'] === 'test-secret' && !r.headers.authorization));
+
+  // Malformed output on the fallback still fails validation, with no third call.
+  seen.length = 0;
+  answerWith = { coach_contract: 1, items: [{ name: 'wrong shape' }] };
+  const bad = await lookup(text);
+  assert.equal(bad.body.code, 'unusable');
+  assert.match(cfg.lastError().detail, /items\[0\]\.names/);
+  assert.doesNotMatch(JSON.stringify(cfg.lastError()), /wrong shape|жим штанги|test-secret/);
+  assert.equal(seen.length, 2);
+  seen.length = 0;
+  rejectGeminiSchema = false;
+  answerWith = { items: [{ names: ['lever pec deck fly'], customId: 'fly', said: 'Pec Dock' }] };
+  const own = await lookup('Pec Dock');
+  assert.equal(own.body.items[0].matches[0].id, 'fly');
+  assert.equal(seen.length, 1);
 });
 
 test('the dedicated Gemini test uses its own key and model with LocalAI selected', async () => {

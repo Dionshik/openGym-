@@ -50,6 +50,7 @@ export default function DescribeExercise({ onPick, onCreate, onBack, initial = '
     const asked = text.trim()
     if (!asked || busy) return
     setBusy(true)
+    setItems(null)
     setError('')
     try {
       if (!agreed) {

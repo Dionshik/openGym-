@@ -18,7 +18,7 @@ import { classifyFailure, redact } from './failure.js';
 import { validatePlan, validateReview, validateDebrief, validateAsk, validateAdapt } from './validate.js';
 import { isChangeList, changesOntoPlan } from './refine-changes.js';
 import { validateMatch } from './match.js';
-import { validateLog } from './logtext.js';
+import { validateLog, dropDoubtfulCustomIds } from './logtext.js';
 import { FOOD_KINDS, validateFood } from './food.js';
 
 /**
@@ -85,6 +85,12 @@ export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutM
   if (kind === 'match') {
     const m = validateMatch(parsed.value, { customIds: (payload.custom || []).map(c => c.id) });
     if (!m.ok) return { ok: false, repairable: !repair, errors: m.errors, raw: r.text, errorClass: 'unusable' };
+    if (adapter.id === 'gemini') {
+      // A single item may omit the optional quote. Keep the original words
+      // available for translated catalogue search and verify personal IDs.
+      if (m.items.length === 1 && !m.items[0].said) m.items[0].said = (payload.text || '').slice(0, 120);
+      dropDoubtfulCustomIds(m.items, payload.custom);
+    }
     return { ok: true, result: { items: m.items } };
   }
 
@@ -146,6 +152,13 @@ export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutM
 /** The whole loop: one attempt, then one repair round if the answer was fixable (FR-48). */
 export async function runPipeline(opts) {
   let attempt = await attemptOnce(opts, null);
+  // The connectivity test has no responseSchema. A Gemini deployment can
+  // accept that test yet refuse the nested exercise schema. Spend the single
+  // retry on JSON mode and keep the same validator and provider.
+  if (!attempt.ok && opts.kind === 'match' && opts.adapter.id === 'gemini' &&
+      attempt.errorClass === 'schema' && !opts.invokeOpts?.signal?.aborted) {
+    return attemptOnce({ ...opts, invokeOpts: { ...opts.invokeOpts, schema: null } }, null);
+  }
   if (!attempt.ok && attempt.repairable) {
     // One repair round, then done. Two failures is a provider problem, not a prompting
     // problem, and a retry loop against a paid API is a bad way to find out.
