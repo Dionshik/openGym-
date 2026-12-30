@@ -12,18 +12,30 @@ import { MOBILE } from './mobile.js'
 import { t } from './i18n.js'
 import { useStore } from '../store/useStore.js'
 import { lookupSelection, JOB_ERRORS } from './coach-api.js'
-import { FOOD_ERRORS } from './food-ai.js'
+import { emptyCoach } from './coach.js'
+import { FOOD_CONSENT_VERSION, hasFoodConsent, FOOD_ERRORS } from './food-ai.js'
+
+export async function agreeFood() {
+  const S = useStore.getState().S
+  if (DEMO || hasFoodConsent(S)) return
+  useStore.getState().update(s => { s.coach = { ...(s.coach || emptyCoach()), foodConsent: { agreedAt: new Date().toISOString(), version: FOOD_CONSENT_VERSION } } })
+  await useStore.getState().pushState()
+}
 
 const LOCAL = () => MOBILE && useStore.getState().coachLocal?.mode === 'byok'
 
 /**
- * @param {{ kind:'meal'|'label'|'suggest', caption?:string, image?:string, context?:object }} req
+ * @param {{ kind:'meal'|'label'|'suggest'|'product'|'reference', caption?:string, image?:string, context?:object }} req
  * @param {{ signal?:AbortSignal, onWait?:(ms:number)=>void }} [opts]  `onWait` ticks while a job runs
  * @returns the kind's result: { items, note } | { food, note } | { ideas }
  */
 export async function runFood(req, { signal, onWait } = {}) {
   if (signal?.aborted) throw fail('cancelled')
   const body = { ...req, lang: useStore.getState().S.lang || 'en' }
+  if (body.kind === 'reference' || body.kind === 'product') {
+    if (DEMO || LOCAL() || !useStore.getState().config?.coach?.foodGemini) throw fail('off')
+    return serverDraft('/api/coach/food', body, { signal, onWait })
+  }
   if (DEMO) return (await import('./coach-demo.js')).demoFood(body)
   if (LOCAL()) return (await import('./coach-local.js')).localFood(useStore.getState().S, body, { signal })
 

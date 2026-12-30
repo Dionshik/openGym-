@@ -58,6 +58,7 @@ export function mapOffProduct(p, lang = 'en') {
   // The same bounds the app's own product form applies: what cannot be food is not offered.
   if (kcal < 0 || kcal > 950 || (pr || 0) + (fat || 0) + (carb || 0) > 105) return { skip: 'nonutrition' };
   const food = { code: clean(p.code, 14), n: name, k: Math.round(kcal), p: r1(Math.max(0, pr || 0)), f: r1(Math.max(0, fat || 0)), c: r1(Math.max(0, carb || 0)) };
+  if ([pr, fat, carb].some(v => v == null || v < 0)) food.partial = true;
   const brand = clean(Array.isArray(p.brands) ? p.brands[0] : String(p.brands || '').split(',')[0], 40);
   if (brand && brand.toLowerCase() !== name.toLowerCase()) food.brand = brand;
   const sv = num(p.serving_quantity);

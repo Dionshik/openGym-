@@ -17,6 +17,8 @@ import { confirmSheet } from './sheets.jsx'
 import Icon from './components/Icon.jsx'
 import DateField from './components/DateField.jsx'
 import { favoriteFoods, ownPick, recipeValues } from './lib/nutrition-tools.js'
+import { labelNumbers } from './lib/product-lookup.js'
+import { ProductSource, useFoodSearch, Lookup } from './components/ProductLookup.jsx'
 import { FoodScanner, Dictate } from './components/FoodCapture.jsx'
 import { Button, NumberField, SearchField, Segmented, Slider, Stepper, Switch, TextField, Row } from './components/ui.jsx'
 import './nutrition.css'
@@ -79,6 +81,8 @@ export const fmt1 = n => (Math.round((n || 0) * 10) / 10).toLocaleString(getLang
 // The weight of a product about to be logged (or already logged — `entry`). The numbers under
 // the stepper are the ones the row will carry, so there is nothing to discover after saving.
 function AmountSheet({ item, entry, d, m: meal0, onDone, close }) {
+  const ref = entry?.r || item?.ref
+  const food = useStore(st => typeof ref === 'string' && ref.startsWith('o:') ? st.S.nutrition?.foods?.find(f => f.id === ref.slice(2)) : null)
   const [date, setDate] = useState(entry?.d || d)
   const [g, setG] = useState(entry ? entry.g : (item.g || 100))
   const [meal, setMeal] = useState(entry ? entry.m : meal0)
@@ -95,6 +99,7 @@ function AmountSheet({ item, entry, d, m: meal0, onDone, close }) {
   const name = entry ? entry.n : item.n
   return <FoodSheet>
     <h3 style={{ marginBottom: 2 }}>{name}</h3>
+    <ProductSource food={food} />
     <div className="muted small" style={{ marginBottom: 12 }}>{t('per 100 g')}: {macroLine(per100)}</div>
     <Stepper value={g} step={10} max={GRAMS_MAX} ariaLabel={t('Weight') + ', ' + t('g')} decimal={false} unit={t('g')} onChange={setG} />
     <div className="nt-portions">
@@ -170,7 +175,16 @@ function NumField({ label, value, onChange, placeholder, decimal = true }) {
 
 // A product of your own, per 100 g — typed from a label, filled in from a barcode lookup or
 // from a photographed label (`prefill`). Saved once, found by name ever after.
-function FoodForm({ existing, prefill, onDone, close }) {
+export const lookupSheet = (query, single, onResult) =>
+  ui().openSheet(close => <Lookup query={query.trim()} single={single} onResult={onResult} close={close} ProductForm={FoodForm} />)
+
+function FoodForm({ existing, prefill, onDone, close, quickLabel = false }) {
+  const [line, setLine] = useState('')
+  const saved = useRef(false)
+  const editor = useRef(null)
+  useEffect(() => { if (quickLabel) editor.current?.scrollIntoView?.({ block: 'nearest' }) }, [quickLabel])
+  const owner = useRef(useStore.getState().user?.id)
+  const parsed = line.trim() ? labelNumbers(line) : null
   const src = existing || prefill || {}
   const [n, setN] = useState(src.n || '')
   const [brand, setBrand] = useState(src.brand || '')
@@ -184,25 +198,43 @@ function FoodForm({ existing, prefill, onDone, close }) {
   const save = () => {
     if (!n.trim()) { toast(t('Give it a name')); return }
     if (k == null && !fromMacros) { toast(t('Enter the calories, or the protein, fat and carbs')); return }
-    const row = saveMyFood({ id: existing?.id, n, brand, code: src.code, k: k == null ? '' : k, p: p || 0, f: f || 0, c: c || 0, sv: sv || 0, src: src.src || 'own' })
+    if (saved.current || owner.current !== useStore.getState().user?.id || (line.trim() && !parsed)) return
+    const edited = [k, p, f, c].some((value, i) => value !== [src.k, src.p, src.f, src.c][i])
+    const row = saveMyFood({ id: existing?.id, n, brand, code: src.code, query: src.query,
+      link: src.link, confidence: edited && src.confidence ? 'review' : src.confidence, k: k == null ? '' : k, p: p || 0, f: f || 0, c: c || 0, sv: sv || 0, src: src.src || 'own' })
     if (!row) { toast(t('Could not save')); return }
-    close()
+    saved.current = true
+    close?.()
     if (onDone) onDone(row); else toast(t('Saved to my products'))
   }
   return <FoodSheet>
-    <h3>{existing ? t('Edit product') : t('New product')}</h3>
-    <div className="muted small" style={{ marginBottom: 12 }}>{t('Values per 100 g, as printed on the label.')}</div>
+    <h3 ref={editor}>{existing ? t('Edit product') : t('New product')}</h3>
+    {src.src && <ProductSource food={src} />}
+    <div className="muted small" style={{ marginBottom: 12 }}>
+      {src.confidence ? t('Check the values per 100 g before saving.') : t('Values per 100 g, as printed on the label.')}
+    </div>
     <TextField aria-label={t('Product name')} placeholder={t('Product name')} value={n} maxLength={80} onChange={e => setN(e.target.value)} />
     <div style={{ height: 8 }} />
     <TextField aria-label={t('Brand (optional)')} placeholder={t('Brand (optional)')} value={brand} maxLength={40} onChange={e => setBrand(e.target.value)} />
-    <EnergyFields values={values} onChange={setValues} />
+    {quickLabel && <label className="nt-label-line">
+      <span>{t('Label per 100 g · kcal / protein / fat / carbs')}</span>
+      <TextField value={line} aria-label={t('Label per 100 g · kcal / protein / fat / carbs')} placeholder="92 / 4 / 4 / 10"
+        maxLength={180} onChange={e => {
+          const raw = e.target.value
+          setLine(raw)
+          const next = labelNumbers(raw)
+          if (next) setValues(next)
+        }} />
+      {!!line.trim() && !parsed && <span className="nt-warn">{t('Enter four values or clear this line to use the fields below.')}</span>}
+    </label>}
+    <EnergyFields values={values} onChange={change => { if (line) setLine(''); setValues(change) }} />
     {odd && <div className="small row nt-warn"><Icon name="warning" />{t('{0} kcal does not match these macros (about {1}). Check the label — is this column per 100 g?', k, fromMacros)}</div>}
     <div className="nt-fields one" style={{ marginTop: 10 }}>
       <NumField label={t('Usual portion, g (optional)')} value={sv} onChange={setSv} decimal={false} />
     </div>
     <div style={{ height: 14 }} />
-    <Button variant="primary" onClick={save}>{t('Save')}</Button>
-    {existing && <><div style={{ height: 8 }} /><Button variant="danger" icon="trash" onClick={() => {
+    <Button variant="primary" disabled={!!line.trim() && !parsed} onClick={save}>{t('Save')}</Button>
+    {existing && !quickLabel && <><div style={{ height: 8 }} /><Button variant="danger" icon="trash" onClick={() => {
       close()
       confirmSheet({
         title: t('Delete “{0}”?', existing.n), message: t('It disappears from search. What you already logged keeps its numbers.'),
@@ -238,11 +270,11 @@ export const myFoodsSheet = () => ui().openSheet(close => <MyFoods close={close}
 // The add sheet. Before a letter is typed: what you logged recently, then your own products.
 // While typing: those, then the built-in list. A barcode's digits, or a name the list does not
 // know, can be looked up online when the instance offers it — on a button, never as you type.
-function AddFood({ d, m, extra, close, onIngredient }) {
+function AddFood({ d, m, extra, close, onIngredient, query = '' }) {
   const S = useStore(s => s.S)
   const config = useStore(s => s.config)
   const user = useStore(s => s.user)
-  const [q, setQ] = useState('')
+  const [q, setQ] = useState(query)
   const [starred, setStarred] = useState(false)
   const [generic, setGeneric] = useState([])
   const [online, setOnline] = useState(null)      // null | { busy } | { items } | { error }
@@ -258,6 +290,7 @@ function AddFood({ d, m, extra, close, onIngredient }) {
   }, [q, generic, S.nutrition, starred, onIngredient])
   const code = barcodeOf(q)
   const canOnline = onlineAvailable(config, user)
+  const canSearch = useFoodSearch()
   const typed = q.trim().length >= 3
 
   const pick = item => {
@@ -265,6 +298,13 @@ function AddFood({ d, m, extra, close, onIngredient }) {
     if (item.fixed) { logQuick({ n: item.n, ...item.fixed }, { d, m }); close(); toast(t('Added')); return }
     amountSheet(item, { d, m, onDone: () => { close(); toast(t('Added')) } })
   }
+  const findProduct = () => lookupSheet(q, true, ({ rows, note }) => {
+    const row = rows[0]
+    if (note) toast(note)
+    if (row.product?.id) { pick(ownPick(row.product)); return }
+    const prefill = row.product || { n: row.n, ...row.per100, sv: row.g, src: 'table', confidence: 'approx', query: q.trim() }
+    foodFormSheet(null, { prefill, onDone: saved => pick(ownPick(saved)) })
+  })
   const goOnline = async () => {
     setOnline({ busy: true })
     try {
@@ -273,11 +313,11 @@ function AddFood({ d, m, extra, close, onIngredient }) {
         setOnline(null)
         // A found product goes through the form: the database is written by volunteers and the
         // user is holding the pack — one look before it becomes "my product" is cheap.
-        foodFormSheet(null, { prefill: { ...food, src: 'off' }, onDone: row => pick(ownPick(row)) })
+        foodFormSheet(null, { prefill: { ...food, src: 'off', confidence: food.partial ? 'review' : 'exact' }, onDone: row => pick(ownPick(row)) })
       } else setOnline({ items: await searchOnline(q.trim(), getLang()) })
     } catch (e) { setOnline({ error: onlineErrorText(e) }) }
   }
-  const pickOnline = food => foodFormSheet(null, { prefill: { ...food, src: 'off' }, onDone: row => pick(ownPick(row)) })
+  const pickOnline = food => foodFormSheet(null, { prefill: { ...food, src: 'off', confidence: 'review' }, onDone: row => pick(ownPick(row)) })
 
   return <FoodSheet>
     <h3>{onIngredient ? t('Add ingredient') : t('Add to {0}', mealName(m).toLowerCase())}</h3>
@@ -287,6 +327,8 @@ function AddFood({ d, m, extra, close, onIngredient }) {
       <FoodScanner found={value => { setStarred(false); setQ(value); setOnline(null) }} />
       <Dictate onText={value => { setQ(value); setOnline(null) }} />
     </div>
+    {canSearch && q.trim().length >= 2 && q.trim().length <= 120 &&
+      <Button size="sm" className="nt-submit" variant="tinted" icon="globe" onClick={findProduct}>{t('Search with Gemini')}</Button>}
     <div className="nt-food-tools">
       {!onIngredient && <button className="chip" onClick={() => quickAddSheet({ d, m, onDone: close })}><Icon name="bolt" /> {t('Quick add')}</button>}
       <button className="chip" onClick={() => foodFormSheet(null, { prefill: { n: code ? '' : q.trim(), code: code || undefined }, onDone: row => pick(ownPick(row)) })}><Icon name="plus" /> {t('New product')}</button>
@@ -331,7 +373,7 @@ function AddFood({ d, m, extra, close, onIngredient }) {
   </FoodSheet>
 }
 /** `extra({ d, m, close })` renders more chips in the action row — the AI entry points. */
-export const addFoodSheet = ({ d = todayISO(), m = mealNow(), extra, onIngredient } = {}) => ui().openSheet(close => <AddFood d={d} m={m} extra={extra} onIngredient={onIngredient} close={close} />)
+export const addFoodSheet = ({ d = todayISO(), m = mealNow(), extra, onIngredient, query } = {}) => ui().openSheet(close => <AddFood d={d} m={m} extra={extra} query={query} onIngredient={onIngredient} close={close} />)
 
 /* ============================ the target ============================ */
 

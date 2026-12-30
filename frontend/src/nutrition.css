@@ -208,6 +208,11 @@
 .nt-busy .icn{animation:nt-pulse 1.4s ease-in-out infinite}
 @keyframes nt-pulse{0%,100%{opacity:.35}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.nt-busy .icn{animation:none}}
+.nt-gaps{padding:12px;margin:12px 0;background:var(--surface-2);border-radius:var(--r-card);overflow-wrap:anywhere}
+.nt-gaps p{margin:4px 0 8px;line-height:1.4}
+.nt-gap{border-top:1px solid var(--sep);padding:10px 0 0;font-size:var(--fs-subhead)}
+.nt-gap .ss{margin-top:4px;color:var(--label-2)}
+.nt-gaps .nt-filter{margin:8px 0 4px}
 .nt-draft{background:var(--surface);border-radius:var(--r-card);padding:11px 12px;display:flex;flex-direction:column;gap:8px}
 .nt-draft .tt{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nt-draft .nt-change-food{display:flex;align-items:center;text-align:start;gap:6px;max-width:100%;min-height:36px;font-weight:600}
@@ -292,3 +297,16 @@
   .nt-meal-h:has(button:nth-of-type(3)) button{grid-row:1/3}
   .nt-meal-h:has(button:nth-of-type(3)) .nt-meal-icon{grid-row:1/3}
 }
+
+.nt-lookup{display:grid;gap:12px;min-width:0;line-height:1.45;overflow-wrap:anywhere}
+.nt-lookup-query{margin:0;white-space:pre-wrap;max-height:24vh;overflow:auto;background:var(--surface-2);border-radius:14px;padding:12px}
+.nt-lookup p{margin:0}
+.nt-source{margin:6px 0;color:var(--label-2);font-size:var(--fs-footnote);line-height:1.45;overflow-wrap:anywhere}
+.nt-source span{display:inline-block;margin-inline-start:6px;padding:2px 7px;background:var(--surface-2);border-radius:9px}
+.nt-reference{display:grid;min-width:0;gap:10px;white-space:pre-wrap}
+.nt-reference iframe{border:0;width:100%;height:160px}
+.nt-source a,.nt-reference a{color:var(--acc-ink);text-decoration:underline}
+.nt-draft .nt-check{display:flex;align-items:center;gap:6px;max-width:100%;align-self:flex-start;text-transform:none;font-size:var(--fs-footnote);white-space:normal;min-height:36px}
+.nt-reference-card{border-top:1px solid var(--sep);padding-top:14px;display:grid;gap:10px;min-width:0}
+.nt-label-line{display:grid;gap:7px;margin:14px 0 4px;color:var(--label-2);font-size:var(--fs-footnote)}
+.nt-label-line .input{font-size:16px}

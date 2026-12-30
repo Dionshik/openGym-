@@ -364,6 +364,8 @@ paths:
                       food:
                         type: boolean
                         description: The food diary's AI entry points (`/api/coach/food`) exist on this server.
+                      foodGemini: { type: boolean, description: Explicit product search with Gemini is available. }
+                      foodSources: { type: boolean, description: The operator configured an independent label search service. }
                       vision:
                         type: boolean
                         description: >-
@@ -5277,12 +5279,16 @@ paths:
     post:
       tags: [coach]
       operationId: postCoachFood
-      summary: Read a plate or a label, or suggest a meal (food diary)
+      summary: Read a meal or label, suggest food or look up a product
       description: |
         Starts a food job and returns its id; the app polls `GET /api/coach/food/job`, because a
         local vision model can outlast a proxy's patience. `meal` reads a photo and/or a
         caption, `label` reads a nutrition label (a photo is required), `suggest` proposes what
-        to eat next from `context`. Nothing is stored and nothing is written to the diary: the
+        to eat next from `context`. For `product` (an importable candidate) or `reference`
+        (a transient Gemini Google Search response), submit a single product name in `caption`
+        of 2 to 120 characters without an image. Both require Gemini and web research enabled.
+        Only the client stores a confirmed product. No reference is saved to a profile.
+        Nothing is written to the diary by the job: the
         person edits the draft and confirms it. The photo is held in memory for the job only.
 
         Needs the profile's own `foodConsent` (the Coach's general consent does not stand in
@@ -5297,7 +5303,7 @@ paths:
               required: [kind]
               properties:
                 selection: { $ref: '#/components/schemas/CoachSelection' }
-                kind: { type: string, enum: [meal, label, suggest] }
+                kind: { type: string, enum: [meal, label, suggest, product, reference] }
                 caption: { type: string, maxLength: 1600 }
                 image:
                   type: string
@@ -5349,7 +5355,7 @@ paths:
                 type: object
                 properties:
                   state: { type: string, enum: [queued, running, done, failed] }
-                  kind: { type: string, enum: [meal, label, suggest] }
+                  kind: { type: string, enum: [meal, label, suggest, product, reference] }
                   result: { type: object, additionalProperties: true }
                   code: { type: string }
                   waitedMs: { type: integer }
@@ -7564,6 +7570,7 @@ components:
         p: { type: number, description: 'Protein, g per 100 g.' }
         f: { type: number, description: 'Fat, g per 100 g.' }
         c: { type: number, description: 'Carbohydrate, g per 100 g.' }
+        partial: { type: boolean, description: 'At least one macro is missing in the source. Require manual review.' }
         sv: { type: integer, description: 'A serving in grams or millilitres, when the database states one.' }
 
     HealthToken:

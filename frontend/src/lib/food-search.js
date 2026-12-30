@@ -73,7 +73,7 @@ export function searchFoods(query, { own = [], recent = [], generic = [], lang =
     if (s) add(s + 20, recentItem(r))
   }
   for (const f of own) {
-    const s = score(q, words(f.n), words(f.brand))
+    const s = score(q, words(f.n), [...words(f.brand), ...words(f.query)])
     if (s) add(s + 30, ownItem(f))
   }
   for (const row of generic) {

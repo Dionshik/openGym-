@@ -31,6 +31,7 @@ import * as jobs from './jobs.js';
 import { adapterFor } from './adapters/index.js';
 import { runPipeline } from './core/pipeline.js';
 import { FOOD_KINDS, buildFoodPayload, checkImage, cleanCaption } from './core/food.js';
+import { runProduct, isProduct } from './product-search.js';
 import { extractJSON } from './core/parse.js';
 import { fetchFor } from './node-fetch.js';
 
@@ -59,7 +60,7 @@ setInterval(sweep, 60000).unref();
 export function start(uid, req = {}) {
   if (!cfgStore.isEnabled() || !cfgStore.isConnected()) throw new CoachError('off', 'the Coach is not set up on this instance');
   const kind = String(req.kind || '');
-  if (!FOOD_KINDS.includes(kind)) throw new CoachError('kind', 'unknown request');
+  if (!isProduct(kind) && !FOOD_KINDS.includes(kind)) throw new CoachError('kind', 'unknown request');
   const caption = cleanCaption(req.caption);
   let image = null;
   if (req.image != null && req.image !== '') {
@@ -70,7 +71,17 @@ export function start(uid, req = {}) {
   if (kind === 'label' && !image) throw new CoachError('noimage', 'a label needs a photograph');
   if (kind === 'meal' && !image && !caption) throw new CoachError('empty', 'nothing to read');
 
-  const cfg = jobs.requestConfig(req.selection);
+  const product = isProduct(kind);
+  if (product && (image || caption.length < 2 || caption.length > 120)) throw new CoachError('empty', 'one product required');
+  let selection = req.selection;
+  if (product) {
+    const current = cfgStore.load();
+    if (!cfgStore.foodGemini(current)) throw new CoachError('off', 'enable Gemini web search');
+    const gemini = cfgStore.manualChoices(current).find(c => c.provider === 'gemini');
+    selection = current.provider === 'gemini' ? undefined : { provider: 'gemini', host: gemini?.host };
+  }
+  const cfg = jobs.requestConfig(selection);
+  if (product && cfg.provider !== 'gemini') throw new CoachError('off', 'Gemini unavailable');
   const adapter = adapterFor(cfg.provider);
   if (!adapter) throw new CoachError('off', 'the Coach is not set up on this instance');
   if (image && adapter.images !== true) throw new CoachError('novision', 'this provider cannot read pictures');
@@ -86,10 +97,10 @@ export function start(uid, req = {}) {
   jobs.bumpFoodDaily(uid);
 
   const id = crypto.randomBytes(9).toString('hex');
-  const job = { id, uid, provider: cfg.provider, selection: req.selection, kind, state: 'queued', startedAt: Date.now(), ctl: new AbortController() };
+  const job = { id, uid, provider: cfg.provider, selection, kind, state: 'queued', startedAt: Date.now(), ctl: new AbortController() };
   store.set(id, job);
   active.set(uid, id);
-  const payload = buildFoodPayload(kind, { caption, context: req.context, lang: req.lang || S?.lang || 'en', hasPhoto: !!image });
+  const payload = product ? { query: caption, lang: String(req.lang || S?.lang || 'en').slice(0, 8) } : buildFoodPayload(kind, { caption, context: req.context, lang: req.lang || S?.lang || 'en', hasPhoto: !!image });
   waiting.push({ job, payload, image });
   pump();
   return { id };
@@ -132,6 +143,14 @@ async function run({ job, payload, image }) {
   try {
     const env = cfgStore.jobEnv(jobDir || os.tmpdir(), cfgStore.credentialFor(job.uid, cfg), cfg);
     jobs.prepareJobDir(jobDir);
+    if (isProduct(job.kind)) {
+      if (cfg.provider !== 'gemini' || !cfgStore.foodGemini(cfg)) return end(job, { code: 'off' });
+      const response = await runProduct(job.kind, payload, {
+        adapter, cfg, model: cfgStore.modelFor(cfg), timeoutMs: jobs.TIMEOUT_MS, env,
+        fetch: fetchFor(jobs.TIMEOUT_MS, cfg), signal: job.ctl.signal
+      });
+      return end(job, response);
+    }
     const attempt = await runPipeline({
       adapter, cfg, kind: job.kind, payload,
       model: image ? cfgStore.visionModelFor(cfg) : cfgStore.modelFor(cfg),
@@ -153,7 +172,11 @@ async function run({ job, payload, image }) {
 export function get(uid, id) {
   const job = store.get(String(id || ''));
   if (!job || job.uid !== uid) return { state: 'failed', code: 'restart' };
-  if (job.state === 'done') return { state: 'done', kind: job.kind, result: job.result };
+  if (job.state === 'done') {
+    // Google references exist only for delivery to the requesting user.
+    if (job.kind === 'reference') store.delete(job.id);
+    return { state: 'done', kind: job.kind, result: job.result };
+  }
   if (job.state === 'failed') return { state: 'failed', code: job.code || 'provider' };
   return { state: job.state, kind: job.kind, waitedMs: Date.now() - job.startedAt, budgetMs: jobs.TIMEOUT_MS + POLL_GRACE_MS };
 }

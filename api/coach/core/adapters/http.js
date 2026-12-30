@@ -457,7 +457,7 @@ export function httpAdapter(spec) {
       const streamKey = () => `${id} ${base} ${chosen}`;
       let useStream = !!spec.stream && opts.stream !== false && !noStream.has(streamKey());
       const build = () => {
-        const b = spec.body({ model: chosen, prompt, system: system || null, schema: schema || null, maxTokens: maxTokens > 0 ? Math.floor(maxTokens) : MAX_OUTPUT_TOKENS, base, images: images?.length ? images : undefined, ...(opts.web ? { web: true } : {}) });
+        const b = spec.body({ model: chosen, prompt, system: system || null, schema: schema || null, maxTokens: maxTokens > 0 ? Math.floor(maxTokens) : MAX_OUTPUT_TOKENS, base, images: images?.length ? images : undefined, ...(opts.web ? { web: true } : {}), ...(opts.searchReference ? { searchReference: true } : {}) });
         return useStream ? spec.stream.body(b) : b;
       };
       // Drops the stream for this endpoint and model, remembered; true when that changed anything.
@@ -599,11 +599,12 @@ export function httpAdapter(spec) {
         }
         if (data === null) return { code: 1, text: '', stderr: notJson(text, base) };
         let out;
-        try { out = spec.readText(data); } catch (e) { out = { error: `unexpected response shape: ${trim(e.message, 100)}` }; }
+        try { out = spec.readText(data, opts.searchReference === true); } catch (e) { out = { error: `unexpected response shape: ${trim(e.message, 100)}` }; }
         if (out.error) return { code: 1, text: '', stderr: out.error };
         if (out.truncated) return { code: 1, text: '', stderr: 'the answer was cut off at the output limit; try a smaller plan or a bigger model' };
         if (spec.compat) rememberCompatProfile(id, cfg, chosen, steps);
-        return { code: 0, text: String(out.text || '').trim(), stderr: '', ...(chosen !== asked ? { model: chosen } : {}), ...(Array.isArray(out.sources) && out.sources.length ? { sources: out.sources } : {}) };
+        return { code: 0, text: String(out.text || '').trim(), stderr: '', ...(chosen !== asked ? { model: chosen } : {}), ...(Array.isArray(out.sources) && out.sources.length ? { sources: out.sources } : {}),
+          ...(opts.searchReference && out.suggestions ? { suggestions: out.suggestions } : {}) };
       }
     }
   };

@@ -271,7 +271,14 @@ Read this before hosting openGym for anyone other than yourself.
 - **Online food lookup sends search terms to a third party.** Off by default. When an admin
   turns it on, the barcodes and product names members look up are sent from the server to
   Open Food Facts — from the server's address, with no member identity, and cached afterwards.
-  `FOOD_LOOKUP_DISABLED=1` keeps it off regardless of the dashboard.
+  The Gemini lookup in the food picker is a separate, explicit action gated by the Coach's
+  web research setting and food consent. It can disclose a product query to Gemini, Google
+  Search or an operator-configured SearXNG instance and its search engines. Imported cards
+  may retain the searched product name and an independent website URL inside the personal
+  profile. Treat that profile and its backups as private. Google Search references and
+  suggestions stay out of product cards and profile backups. The food search service
+  publishes no host port. Use a trusted service and review its logging policy.
+  `FOOD_LOOKUP_DISABLED=1` disables both online product lookup modes.
 - **Photos and videos are not encrypted either, and a removed one lingers.** Whoever can read
   `./data/uploads/` can see every profile's files. A file its owner stopped using is kept for
   `MEDIA_GC_GRACE_DAYS` (14 by default) so their other devices can catch up, unless they use

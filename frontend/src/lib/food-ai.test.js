@@ -103,3 +103,9 @@ describe('the rest', () => {
     expect(fitSize(0, 100)).toEqual({ w: 0, h: 0 })
   })
 })
+
+it('keeps branded or labelled values even when a generic English name matches a catalogue food', () => {
+  const [row] = draftFromMeal([{ name: 'Чудо', en: 'Fruit yogurt', branded: true, said: 'йогурт Чудо',
+    grams: 125, per100: { k: 88, p: 2, f: 3, c: 12 } }], { generic: FOODS, lang: 'ru' })
+  expect(row).toMatchObject({ src: 'ai', quote: 'йогурт Чудо', per100: { k: 88 } })
+})

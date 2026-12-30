@@ -16,20 +16,21 @@ import { t, getLang } from './lib/i18n.js'
 import { DEMO } from './lib/demo.js'
 import { MOBILE } from './lib/mobile.js'
 import { todayISO } from './lib/format.ts'
-import { emptyCoach } from './lib/coach.js'
+import { ProductSource, useFoodSearch } from './components/ProductLookup.jsx'
+import { savedMeal } from './lib/product-lookup.js'
 import { disclosure } from './lib/coach-api.js'
 import { MEALS, nutritionOf, dayTotals, remaining, frequentFoods, myFoods, scale } from './lib/nutrition.js'
 import { targetsFor } from './lib/nutrition-targets.js'
 import { loadFoods, foodFromRow } from './lib/food-search.js'
 import { suggestFromOwn } from './lib/food-suggest.js'
-import { foodAiState, hasFoodConsent, draftFromMeal, suggestContext, ideasFromAi, FOOD_CONSENT_VERSION } from './lib/food-ai.js'
-import { localMealDraft } from './lib/food-text.js'
-import { runFood, foodErrorText } from './lib/food-api.js'
+import { foodAiState, hasFoodConsent, draftFromMeal, suggestContext, ideasFromAi } from './lib/food-ai.js'
+import { localMealDraft, reconcileMeal } from './lib/food-text.js'
+import { agreeFood as agree, runFood, foodErrorText } from './lib/food-api.js'
 import { fileToJpeg } from './lib/image-prep.js'
 import { photosAvailable } from './lib/photos.js'
 import { logMany } from './nutrition-actions.js'
 import { addPhoto, photoError } from './photo-actions.js'
-import { addFoodSheet, foodFormSheet, amountSheet, mealName, mealNow, macroLine, fmt1, MEAL_NAME } from './nutrition-sheets.jsx'
+import { lookupSheet, addFoodSheet, foodFormSheet, amountSheet, mealName, mealNow, macroLine, fmt1, MEAL_NAME } from './nutrition-sheets.jsx'
 import { useSheetKeyboard } from './lib/use-sheet-keyboard.js'
 import { Dictate } from './components/FoodCapture.jsx'
 import { favoriteFoods, fitIdeas, ownPick } from './lib/nutrition-tools.js'
@@ -54,15 +55,6 @@ function useProvider() {
   useEffect(() => { let on = true; disclosure().then(d => { if (on) setInfo(d) }).catch(() => {}); return () => { on = false } }, [])
   return { name: info?.choices?.length ? t('the AI you choose') : info?.host || info?.providerLabel || config?.coach?.providerLabel || t('the configured AI provider'), own: info?.payer === 'you' }
 }
-// Recorded on the profile and pushed before the request: the server reads the go-ahead from its
-// own copy of the state, not from the request that needs it.
-async function agree() {
-  const S = useStore.getState().S
-  if (DEMO || hasFoodConsent(S)) return
-  useStore.getState().update(s => { s.coach = { ...(s.coach || emptyCoach()), foodConsent: { agreedAt: new Date().toISOString(), version: FOOD_CONSENT_VERSION } } })
-  await useStore.getState().pushState()
-}
-
 /* ------------------------------ the chips in the add sheet ------------------------------ */
 
 function AiChips({ d, m, onLogged }) {
@@ -102,6 +94,7 @@ function ReadSheet({ mode, d, m, onLogged, close }) {
   const cameraRef = useRef(null), galleryRef = useRef(null), textRef = useRef(null)
   const onFocus = useSheetKeyboard(textRef, true, { reveal: true })
   const agreed = DEMO || hasFoodConsent(S)
+  const searchEnabled = useFoodSearch()
   const needsPic = mode !== 'describe'
   // The preview is an object URL: give it back when the sheet goes, and stop a call nobody is
   // waiting for any more.
@@ -134,6 +127,12 @@ function ReadSheet({ mode, d, m, onLogged, close }) {
   const send = async () => {
     if (needsPic && !pic) { setError(t('Add a photo first.')); return }
     if (mode === 'describe' && !caption.trim()) { setError(t('Describe the meal first.')); return }
+    const saved = mode === 'describe' && savedMeal(caption, myFoods(nutritionOf(S)))
+    if (saved) {
+      setDraft({ rows: saved })
+      setPhase('draft')
+      return
+    }
     setError(''); setPhase('busy'); setWaited(0)
     const ctl = new AbortController()
     abort.current = ctl
@@ -154,7 +153,10 @@ function ReadSheet({ mode, d, m, onLogged, close }) {
       const generic = await loadFoods().catch(() => [])
       const rows = draftFromMeal(r.items, { generic, lang: getLang() }).map((x, i) => ({ ...x, key: i }))
       if (!rows.length) { await showError(r.note || t('No food was found in that.'), ctl); return }
-      setDraft({ rows, note: r.note })
+      const checked = caption.trim()
+        ? reconcileMeal(caption, rows, { generic, own: myFoods(nutritionOf(S)), lang: getLang() })
+        : { rows }
+      setDraft({ ...checked, note: r.note })
       setPhase('draft')
     } catch (e) {
       if (e.code === 'cancelled' || ctl.signal.aborted) setPhase('input')
@@ -214,6 +216,9 @@ function ReadSheet({ mode, d, m, onLogged, close }) {
       </>
       : <Button variant="primary" icon="sparkles" onClick={send}>{agreed ? (needsPic ? t('Read the photo') : t('Work it out')) : t('Agree and send')}</Button>}
 
+    {mode === 'describe' && searchEnabled && phase !== 'busy' &&
+      <Button className="nt-submit" variant="tinted" icon="globe" disabled={!caption.trim()}
+        onClick={() => lookupSheet(caption, false, next => { setDraft(next); setPhase('draft') })}>{t('Check products with Gemini')}</Button>}
     <div className="small dim" style={{ margin: '8px 2px 0', lineHeight: 1.4 }}>{fine}</div>
     {error && <div className="small" role="alert" style={{ margin: '10px 2px 0', color: 'var(--red)', whiteSpace: 'pre-line' }}>{error}</div>}
   </>
@@ -223,7 +228,25 @@ function ReadSheet({ mode, d, m, onLogged, close }) {
 // and nothing is in the diary until Add. The total moves as the weights do.
 export function Draft({ photo = false, draft, setDraft, meal, setMeal, d, close, back, keep }) {
   const saved = useRef(false)
+  const canSearch = useFoodSearch()
   const rows = draft.rows
+  const pending = draft.pending || []
+  const nextKey = useRef(rows.length)
+  const resolve = (part, row) => {
+    const key = nextKey.current++
+    setDraft(prev => {
+      if (part && !prev.pending?.some(p => p.id === part.id)) return prev
+      return { ...prev, pending: (prev.pending || []).filter(p => p.id !== part?.id),
+        rows: row ? [...prev.rows, { ...row, key }] : prev.rows }
+    })
+  }
+  const choose = part => addFoodSheet({
+    query: part?.query,
+    onIngredient: item => resolve(part, {
+      original: part?.original, meal: part?.meal, n: item.n, g: part?.grams || item.g || 100,
+      ref: item.ref, per100: item.per100, src: 'table'
+    })
+  })
   const set = (key, patch) => setDraft(x => ({ ...x, rows: x.rows.map(r => (r.key === key ? { ...r, ...patch } : r)) }))
   const split = !keep && rows.some(r => MEALS.includes(r.meal))
   const drop = key => setDraft(x => ({ ...x, rows: x.rows.filter(r => r.key !== key) }))
@@ -233,7 +256,7 @@ export function Draft({ photo = false, draft, setDraft, meal, setMeal, d, close,
     if (!good.length) { toast(t('Nothing to add')); return }
     if (saved.current) return
     saved.current = true
-    logMany(good.map(r => ({ meal: split && MEALS.includes(r.meal) ? MEALS.indexOf(r.meal) : meal, item: { n: r.n, per100: r.per100, ref: r.ref }, grams: r.g })), { d, m: meal })
+    logMany(good.map(r => ({ product: r.product, meal: split && MEALS.includes(r.meal) ? MEALS.indexOf(r.meal) : meal, item: { n: r.n, per100: r.per100, ref: r.ref }, grams: r.g })), { d, m: meal })
     // Only on the person's say-so, and after the entry is in: a photo that fails to save must
     // not cost them the meal they just corrected.
     if (keep?.on) addPhoto(keep.file, { kind: 'meal', d, m: meal }).catch(e => toast(photoError(e)))
@@ -242,6 +265,8 @@ export function Draft({ photo = false, draft, setDraft, meal, setMeal, d, close,
   }
   return <>
     <h3>{t('Check and correct')}</h3>
+    {rows.some(r => r.product && !r.product.id) &&
+      <p className="nt-voice-note">{t('Adding this meal also saves new product cards in My products.')}</p>}
     {draft.fallback && <div role="status" className="nt-voice-note">
       <b>{t('Local draft. Check the products and estimated portions.')}</b>
       <div>{draft.fallback}</div>
@@ -249,6 +274,19 @@ export function Draft({ photo = false, draft, setDraft, meal, setMeal, d, close,
     </div>}
     {!photo && !draft.fallback && <p className="small muted nt-voice-note">{t('Review each meal and portion before saving.')}</p>}
     {photo && <div className="muted small" style={{ marginBottom: 10 }}>{t('This is an estimate. Photos routinely miss by a third or more — fix the weights you know before adding.')}</div>}
+    {!!pending.length && <section className="nt-gaps">
+      <b>{t('Possibly missing from the draft')}</b>
+      <p className="small muted">{t('Check each item. Only added foods count towards the total.')}</p>
+      {pending.map(part => <div key={part.id} className="nt-gap">
+        <b>{part.original}</b>
+        {part.pick && <div className="ss">{part.pick.n} · {part.pick.g} {t('g')}</div>}
+        <div className="nt-filter">
+          {part.pick && <button className="chip on" onClick={() => resolve(part, part.pick)}><Icon name="plus" />{t('Add')}</button>}
+          <button className="chip" onClick={() => choose(part)}>{t('Search')}</button>
+          <button className="chip" onClick={() => resolve(part, null)}>{t('Skip')}</button>
+        </div>
+      </div>)}
+    </section>}
     <div className="list">
       {rows.map(r => {
         const v = scale(r.per100, r.g)
@@ -258,17 +296,24 @@ export function Draft({ photo = false, draft, setDraft, meal, setMeal, d, close,
               {r.original && <div className="ss">“{r.original}”</div>}
               <button type="button" className="tt nt-change-food" aria-label={t('Change product') + ' · ' + r.n}
                 onClick={() => addFoodSheet({ onIngredient: item => set(r.key, {
-                  n: item.n, ref: item.ref, per100: item.per100, src: 'table', fixed: false
+                  product: undefined, n: item.n, ref: item.ref, per100: item.per100, src: 'table', fixed: false
                 }) })}>
                 <span>{r.n}</span><Icon name="pencil" />
               </button>
               <div className="ss">
                 {v.k} {t('kcal')} · {t('P')} {fmt1(v.p)} · {t('Fat').charAt(0)} {fmt1(v.f)} · {t('C')} {fmt1(v.c)}
-                {' · '}<span className={r.src === 'table' ? '' : 'nt-est'}>{r.src === 'table' ? t('values from the food table') : r.conf === 'low' ? t('AI guess') : t('AI estimate')}</span>
+                {!r.product && <>{' · '}<span className={r.src === 'table' ? '' : 'nt-est'}>{r.src === 'table' ? t('values from the food table') : r.conf === 'low' ? t('AI guess') : t('AI estimate')}</span></>}
+                <ProductSource food={r.product} />
               </div>
             </div>
             <button className="iconbtn" style={{ flex: 'none', color: 'var(--red)' }} onClick={() => drop(r.key)} aria-label={t('Remove')}><Icon name="xmark" /></button>
           </div>
+          {canSearch && <button className="chip nt-check" type="button" onClick={() =>
+            lookupSheet((r.product?.query || r.n).slice(0, 120), true, next => {
+              const replacement = next.rows[0]
+              if (replacement) set(r.key, { ...replacement, key: r.key, g: r.g, meal: r.meal, original: r.original })
+              if (next.note) toast(next.note)
+            })}><Icon name="globe" />{t('Search with Gemini')}</button>}
           {!keep && <select className="input nt-slot" aria-label={r.n} value={MEALS.includes(r.meal) ? r.meal : MEALS[meal]}
             onChange={e => set(r.key, { meal: e.target.value })}>
             {MEALS.map(k => <option key={k} value={k}>{MEAL_NAME[k]()}</option>)}
@@ -277,6 +322,7 @@ export function Draft({ photo = false, draft, setDraft, meal, setMeal, d, close,
         </div>
       })}
     </div>
+    <Button size="sm" icon="plus" variant="tinted" onClick={() => choose(null)}>{t('Add food')}</Button>
     {draft.note && <div className="nt-note" style={{ alignItems: 'flex-start' }}><Icon name="info" style={{ marginTop: 2 }} /><span>{draft.note}</span></div>}
     <div className="nt-now" style={{ marginTop: 12 }}>
       <div><b>{Math.round(total.k)}</b><span>{t('kcal')}</span></div>

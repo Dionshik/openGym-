@@ -13,9 +13,66 @@ data across a boundary: looking products up online, asking an AI about a photo, 
 body data from Apple Health. The diary, the targets and the built-in food list need none of
 them.
 
+## Product lookup and Gemini
+
+In the admin dashboard, configure Gemini in AI Coach, enable the Coach and enable
+**Advanced → Web research**. With LocalAI as the primary provider, also enable
+**Let users choose AI provider** and connect Gemini. The dedicated food search always
+uses Gemini and the server's existing route, key, food consent and daily caps. It is
+available on the website, installed PWA and paired apps using the server. An unpaired
+phone or a phone using its own provider key keeps its usual offline and AI features.
+Enable Open Food Facts separately in **Nutrition & Health**. `FOOD_LOOKUP_DISABLED=1`
+also disables the two new server lookup modes.
+
+- Type a product or barcode in **Add food → Search with Gemini**. **Check products**
+  first checks your saved products and exact Open Food Facts results. If an independent
+  search service is configured, Gemini checks excerpts for per-100 g values. A card
+  with supporting numbers links to the original page. Review the variant, brand and
+  label before saving. A built-in catalogue match takes precedence over an unsupported
+  estimate. Estimates are marked. Normal typing does not send anything.
+- **Describe in words → Check products with Gemini** applies the same order to a
+  comma-separated list. It sends at most six distinct names per batch to each enabled
+  service. Each Gemini call counts towards the daily food cap. Review the draft, correct
+  quantities and remove unwanted items before adding. Confirmation saves new cards
+  in **My products** in the same profile update as the diary. Repeating an exact name
+  uses the saved values without a model call. Normal description mode also skips the
+  provider when every item matches a saved card.
+- **Ask Gemini with Google Search** sends one explicit search to Gemini. It displays
+  the answer with its sources and associated search suggestions only for that request.
+  Under the response, **Save as my product** opens an editable card using your original
+  query or an existing saved product. Enter values from the package as four numbers
+  per 100 g in kcal, protein, fat and carbohydrate order. **Look up values independently**
+  uses the same query to find a separate candidate for review. Saving updates My products.
+  The Google response, URLs and suggestions never populate the card. See [Google Search terms](https://ai.google.dev/gemini-api/terms#grounding-with-google-search).
+  The provider may charge for searching. A product photo and the rest of the diary
+  are never sent by either lookup mode.
+
+### Optional independent web search for saved cards
+
+Use an existing [SearXNG instance with JSON enabled](https://docs.searxng.org/dev/search_api.html)
+by setting `FOOD_SEARXNG_URL` to its base URL in `.env`. Alternatively add the following
+settings to `.env` for the bundled Compose profile. Generate a secret with
+`openssl rand -hex 32`. If you already use Compose profiles append `food-search`
+to the list. Keep the existing reverse proxy override.
+
+```dotenv
+COMPOSE_PROFILES=food-search
+FOOD_SEARXNG_URL=http://food-search:8080
+SEARXNG_SECRET=<paste the generated secret here>
+```
+
+Run `docker compose up -d --build`. The optional service publishes no host port.
+The bundled instance requests Yandex, Bing and Startpage. Override this list with
+`FOOD_SEARXNG_ENGINES` in `.env`. An external instance uses its own defaults unless overridden. Gemini receives only the query,
+language and up to six short search excerpts. The API never fetches a model-supplied
+URL. The cited page is one of the returned search hits. Matching numbers are not a
+guarantee that the product is the right variant. Avoid using the service for private
+data. Without SearXNG, the catalogue, Open Food Facts, estimates and the separate
+Google reference remain available.
+
 ## Logging food
 
-- **The built-in list** — 606 everyday foods with Russian and English names, searchable by
+- **The built-in list** — 607 everyday foods with Russian and English names, searchable by
   either ("гречку", "chicken breast"). Values are per 100 g.
 - **My products** — anything you add yourself, from a label. Saved once, found by name after.
 - **Recent** — the last things you logged, with the weight you used last time.
@@ -47,7 +104,7 @@ month added up to.
 
 | File | What | Licence |
 |---|---|---|
-| `selection.json` | 535 rows of **USDA FoodData Central, SR Legacy (April 2018)**, each with the Russian name, short English name and search aliases written for this project | values: public domain (CC0); names: this project's |
+| `selection.json` | 536 rows of **USDA FoodData Central, SR Legacy (April 2018)**, each with the Russian name, short English name and search aliases written for this project | values: public domain (CC0); names: this project's |
 | `supplement.json` | 71 foods that table lacks — tvorog, kefir, pelmeni, borscht … — typical values, hand-authored | this project's; **approximate** |
 
 The archive is pinned by SHA-256; the script fails if the source changes or if a row's USDA

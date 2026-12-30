@@ -2760,6 +2760,14 @@
   "sv": 120
  },
  {
+  "fdc": 172095,
+  "usda": "Pizza, meat topping, thick crust, frozen, cooked",
+  "ru": "Пицца с мясом на толстом тесте",
+  "en": "Meat pizza, thick crust, cooked",
+  "al": "мясная пицца",
+  "sv": 120
+ },
+ {
   "fdc": 173295,
   "usda": "Fast Food, Pizza Chain, 14\" pizza, pepperoni topping, regular crust",
   "ru": "Пицца пепперони",

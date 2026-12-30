@@ -29,7 +29,8 @@ const pause = signal => new Promise(resolve => {
 
 function validResult(kind, result) {
   if (!result || typeof result !== 'object') return false
-  if (kind === 'label') return Object.hasOwn(result, 'food')
+  if (kind === 'reference') return !!result.text && Array.isArray(result.sources) && result.sources.length > 0
+  if (kind === 'product' || kind === 'label') return Object.hasOwn(result, 'food')
   if (kind === 'suggest') return Array.isArray(result.ideas)
   return Array.isArray(result.items)
 }

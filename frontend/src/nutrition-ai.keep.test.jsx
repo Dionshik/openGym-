@@ -106,3 +106,36 @@ describe('keeping the photo of a meal the AI read', () => {
     expect(mocks.addPhoto).not.toHaveBeenCalled()
   })
 })
+
+it('adds a missed food to the draft only once, and logs it only after confirmation', () => {
+  function Form() {
+    const [state, set] = React.useState({ ...draft(), pending: [
+      { id: 1, original: 'tea', pick: { ...draft().rows[0], n: 'Tea', g: 250 } },
+      { id: 2, original: 'salt' }
+    ] })
+    return <Draft draft={state} setDraft={set} meal={1} d={D} close={() => {}} />
+  }
+  act(() => root.render(<Form />))
+  expect(host.querySelectorAll('.nt-draft')).toHaveLength(1)
+  const accept = host.querySelector('.nt-gap .chip.on')
+  act(() => { accept.click(); accept.click() })
+  expect(host.querySelectorAll('.nt-draft')).toHaveLength(2)
+  act(() => [...host.querySelectorAll('.nt-gap button')].find(b => b.textContent === 'Skip').click())
+  expect(host.querySelector('.nt-gaps')).toBeNull()
+  expect(logged()).toHaveLength(0)
+  add()
+  expect(logged().map(r => r.n)).toEqual(['Buckwheat', 'Tea'])
+})
+
+it('commits verified products together with the corresponding diary rows only once', () => {
+  const product = { n: 'Test', src: 'web', confidence: 'review', query: 'test',
+    k: 120, p: 5, f: 5, c: 14, link: 'https://example.org/label' }
+  const rows = [0,1].map(key => ({ key, product, n: product.n, per100: product, g: 100, src: 'web' }))
+  const read = () => nutritionOf(useStore.getState().S)
+  act(() => root.render(<Draft draft={{ rows }} setDraft={() => {}} meal={1} d={D} close={() => {}} />))
+  expect(read().foods).toEqual([])
+  add()
+  expect(read().foods).toHaveLength(1)
+  expect(read().foods[0].link).toBe(product.link)
+  expect(logged().map(r => r.r)).toEqual(Array(2).fill('o:' + read().foods[0].id))
+})

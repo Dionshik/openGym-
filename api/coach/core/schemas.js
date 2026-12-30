@@ -184,7 +184,7 @@ export const MEAL_SCHEMA = {
       maxItems: 24,
       items: {
         type: 'object',
-        properties: { name: STR, en: STR, meal: STR, ...FOOD_NUMBERS, conf: STR },
+        properties: { name: STR, en: STR, said: STR, branded: { type: 'boolean' }, meal: STR, ...FOOD_NUMBERS, conf: STR },
         required: ['name', 'grams', 'kcal100', 'p100', 'f100', 'c100']
       }
     },

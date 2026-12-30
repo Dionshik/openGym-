@@ -73,10 +73,10 @@ export const geminiSpec = {
   // type and the validator instead of a guaranteed 400.
   // Web research is Grounding with Google Search. Older models refuse a JSON mime type next to a
   // tool, so a grounded request asks for JSON in the prompt alone and the parser and validator judge it.
-  body: ({ prompt, system, schema, maxTokens, web, images }) => {
+  body: ({ prompt, system, schema, maxTokens, web, images, searchReference }) => {
     const responseSchema = schema && !web ? geminiSchema(schema) : null;
     return {
-      systemInstruction: { parts: [{ text: system ? SYSTEM_PROMPT + '\n\n' + system : SYSTEM_PROMPT }] },
+      systemInstruction: { parts: [{ text: searchReference ? system : system ? SYSTEM_PROMPT + '\n\n' + system : SYSTEM_PROMPT }] },
       contents: [{ role: 'user', parts: [...(images || []).map(i => ({ inline_data: { mime_type: i.mime, data: i.data } })), { text: prompt }] }],
       ...(web ? { tools: [{ google_search: {} }] } : {}),
       generationConfig: {
@@ -87,7 +87,7 @@ export const geminiSpec = {
     };
   },
   errorMessage: data => data && data.error && data.error.message,
-  readText: data => {
+  readText: (data, searchReference = false) => {
     const cand = (data.candidates || [])[0];
     if (!cand) {
       const block = data.promptFeedback && data.promptFeedback.blockReason;
@@ -98,8 +98,17 @@ export const geminiSpec = {
     const text = ((cand.content && cand.content.parts) || []).filter(p => !p.thought).map(p => p.text || '').join('');
     // Grounding with Google Search: the pages the answer was grounded on.
     const sources = [];
-    ((cand.groundingMetadata && cand.groundingMetadata.groundingChunks) || []).forEach(c => addSource(sources, c && c.web && c.web.uri, c && c.web && c.web.title));
-    return { text, truncated: false, ...(sources.length ? { sources } : {}) };
+    for (const chunk of cand.groundingMetadata?.groundingChunks || []) {
+      const url = chunk?.web?.uri, title = chunk?.web?.title;
+      if (!searchReference) addSource(sources, url, title);
+      // Signed Google redirect links can be longer than the chat's display limit.
+      else if (typeof url === 'string' && url.length <= 8192 && !sources.some(s => s.url === url)) {
+        sources.push({ url, title: typeof title === 'string' ? title : '' });
+      }
+    }
+    const suggestions = cand.groundingMetadata?.searchEntryPoint?.renderedContent;
+    return { text, truncated: false, ...(sources.length ? { sources } : {}),
+      ...(typeof suggestions === 'string' && suggestions.length <= 64000 ? { suggestions } : {}) };
   },
   // Streamed (#1035): streamGenerateContent over SSE, each event one partial response.
   stream: {

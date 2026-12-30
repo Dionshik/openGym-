@@ -402,6 +402,12 @@ export function manualChoices(cfg = load()) {
   return cfg.chooseProvider === true ? providerPair(cfg) : [];
 }
 
+// A product lookup explicitly names Gemini even on a LocalAI-first server.
+export function foodGemini(cfg = load()) {
+  if (!cfg.web || !isConnected(cfg) || !isEnabled() || process.env.FOOD_LOOKUP_DISABLED === '1') return false;
+  return cfg.provider === 'gemini' || manualChoices(cfg).some(c => c.provider === 'gemini');
+}
+
 /** What /api/config tells every client. Absent ⇒ no Coach UI exists anywhere (FR-55/56). */
 export function publicConfig() {
   if (!isEnabled() || !isConnected()) return null;
@@ -414,6 +420,7 @@ export function publicConfig() {
     // camera only where it can work.
     ...(manualChoices(cfg).length ? { chooseProvider: true } : {}),
     web: !!cfg.web && !!meta.web,
+    ...(foodGemini(cfg) ? { foodGemini: true, foodSources: !!process.env.FOOD_SEARXNG_URL } : {}),
     ...(typeof cfg.routinesUrl === 'string' ? { routinesUrl: cfg.routinesUrl } : {}),
     food: true, vision: !!(meta.http || cfg.provider === 'fixture')
   };

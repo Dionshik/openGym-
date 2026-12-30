@@ -27,9 +27,10 @@ export const logQuick = (vals, { d, m }) => write(nut => addEntry(nut, quickEntr
 /** Several rows at once (a photographed meal, "copy the day before"): [{ item, grams } | { quick } | { copy: entry }]. */
 export const logMany = (rows, { d, m }) => write(nut => rows.map(r => {
   const slot = r.meal ?? m
+  const product = r.product && !r.product.id ? saveFood(nut, r.product) : null
   const row = r.copy ? { ...r.copy, id: uid(), d, m: slot, t: Date.now() }
     : r.quick ? quickEntry(r.quick, { d, m: slot })
-      : entryFrom({ n: r.item.n, ...r.item.per100 }, r.grams, { d, m: slot, ref: r.item.ref || undefined })
+      : entryFrom({ n: r.item.n, ...r.item.per100 }, r.grams, { d, m: slot, ref: product ? 'o:' + product.id : r.item.ref || undefined })
   return addEntry(nut, row)
 }))
 export const changeEntry = (id, patch) => write(nut => editEntry(nut, id, patch))

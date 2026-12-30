@@ -136,6 +136,17 @@ test('meal slots are optional, allowlisted per item and never inferred from inva
   assert.equal(cleanSuggestContext({ onlySaved: 'yes' }).onlySaved, undefined)
 })
 
+test('the meal reader retains a short product quote and only accepts a boolean brand flag', () => {
+  const food = { name: 'Йогурт', grams: 125, kcal100: 88 }
+  const { items } = validateMeal({ items: [
+    { ...food, branded: true, said: 'йогурт Чудо' }, { ...food, branded: 'false', said: 'x'.repeat(260) }
+  ] })
+  assert.equal(items[0].branded, true)
+  assert.equal(items[0].said, 'йогурт Чудо')
+  assert.equal(items[1].branded, undefined)
+  assert.equal(items[1].said.length, 160)
+})
+
 test('validateMeal: weights and per-100 values are read, clamped and counted; confidence defaults to low', () => {
   const r = validateMeal({ items: [
     { name: 'Гречка', en: 'Buckwheat, Cooked', grams: '200', kcal100: 92, p100: 3.4, f100: 0.6, c100: 19.9, conf: 'medium' },

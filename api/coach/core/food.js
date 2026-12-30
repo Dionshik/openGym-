@@ -113,6 +113,8 @@ export function validateMeal(data) {
     if (grams == null || grams <= 0) { errors.push(`items[${i}].grams must be the weight of that food in grams, as a number`); return; }
     items.push({
       name, en: str(it.en, 60).toLowerCase(),
+      ...(str(it.said, 160) ? { said: str(it.said, 160) } : {}),
+      ...(it.branded === true ? { branded: true } : {}),
       ...(MEAL_SLOTS.includes(it.meal) ? { meal: it.meal } : {}),
       grams: Math.round(clamp(grams, 1, 3000)),
       per100: cleanPer100({ kcal: it.kcal100, p: it.p100, f: it.f100, c: it.c100 }),

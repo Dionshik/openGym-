@@ -495,7 +495,14 @@ guessing model to what food can physically be — at most 900 kcal and 100 g of 
 100 g, energy replaced by what the macros add up to when the two disagree by more than a
 quarter — and only an answer with no usable shape goes to the one repair round.
 
-They differ from everything else in three ways.
+Two dedicated server tasks also share this job queue and its quota. When the instance
+allows web research and Gemini is the main or an enabled alternate provider, members can
+explicitly request a product lookup. A `product` job can read independent SearXNG
+excerpts and returns an editable card. A `reference` job calls Gemini with Google Search
+and displays the response with links and suggestions once. Only the former is importable.
+For setup, data flows and limitations see [Product lookup](NUTRITION.md#product-lookup-and-gemini).
+
+The food jobs have three other properties.
 
 **A consent of their own.** `coach.foodConsent`, given on the sheet that sends, covering what
 that sheet sends. The Coach's own consent does *not* stand in for it: it was given for a

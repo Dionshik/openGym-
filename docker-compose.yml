@@ -35,6 +35,16 @@ services:
         fi
     restart: "no"
 
+  # Optional food label search. No ports on the host. See docs/NUTRITION.md.
+  food-search:
+    profiles: [food-search]
+    image: docker.io/searxng/searxng@sha256:98cd9865379b7e9140baffe5f2f6682a707ace5360c1f8dc4b47ae94f3790fa8
+    restart: unless-stopped
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET:-}
+    volumes:
+      - ./contrib/food-search/settings.yml:/etc/searxng/settings.yml:ro
+
   # Passkey auth + per-user data (Node, no framework).
   # image: prebuilt (docker compose pull). build: from source (docker compose up --build).
   api:

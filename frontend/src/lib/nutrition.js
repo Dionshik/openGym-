@@ -216,8 +216,22 @@ export function frequentFoods(nut, limit = 20) {
 export function saveFood(nut, raw, { src = 'own', now = Date.now(), id } = {}) {
   const clean = sanitizeFood(raw)
   if (!clean) return null
+  // Source metadata accompanies confirmed cards. Google Search reference
+  // responses never enter this path. Never overwrite an existing personal edit.
+  if (!id && !raw.id && raw.query) {
+    const prior = nut.foods.find(f => !f.x && (f.query === raw.query || (clean.code && clean.code === f.code)))
+    if (prior) return prior
+  }
   const fid = id || raw.id || newId()
   const row = { id: fid, ...clean, src: raw.src || src, t: now }
+  if (['exact', 'review', 'approx'].includes(raw.confidence)) row.confidence = raw.confidence
+  if (typeof raw.query === 'string') row.query = raw.query.slice(0, 120)
+  if (row.src === 'web' && typeof raw.link === 'string' && raw.link.length <= 1500) {
+    try {
+      const url = new URL(raw.link)
+      if (url.protocol === 'https:' && !url.username && !url.password) row.link = url.href
+    } catch { /* keep the food, discard the invalid source */ }
+  }
   if (raw.recipe && Array.isArray(raw.recipe.ingredients)) row.recipe = raw.recipe
   const i = nut.foods.findIndex(x => x.id === fid)
   if (i >= 0) nut.foods[i] = row; else nut.foods.push(row)

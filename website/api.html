@@ -4640,10 +4640,10 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="m post">POST</span>
     <span class="ep-path"><code>/api/coach/food</code></span>
     <span class="ep-chev" aria-hidden="true"></span>
-    <span class="ep-sum">Read a plate or a label, or suggest a meal (food diary)</span>
+    <span class="ep-sum">Read a meal or label, suggest food or look up a product</span>
   </summary>
   <div class="ep-body">
-<p>Starts a food job and returns its id; the app polls <code>GET /api/coach/food/job</code>, because a local vision model can outlast a proxy's patience. <code>meal</code> reads a photo and/or a caption, <code>label</code> reads a nutrition label (a photo is required), <code>suggest</code> proposes what to eat next from <code>context</code>. Nothing is stored and nothing is written to the diary: the person edits the draft and confirms it. The photo is held in memory for the job only.</p>
+<p>Starts a food job and returns its id; the app polls <code>GET /api/coach/food/job</code>, because a local vision model can outlast a proxy's patience. <code>meal</code> reads a photo and/or a caption, <code>label</code> reads a nutrition label (a photo is required), <code>suggest</code> proposes what to eat next from <code>context</code>. For <code>product</code> (an importable candidate) or <code>reference</code> (a transient Gemini Google Search response), submit a single product name in <code>caption</code> of 2 to 120 characters without an image. Both require Gemini and web research enabled. Only the client stores a confirmed product. No reference is saved to a profile. Nothing is written to the diary by the job: the person edits the draft and confirms it. The photo is held in memory for the job only.</p>
 <p>Needs the profile's own <code>foodConsent</code> (the Coach's general consent does not stand in for it), one food job per profile at a time, and its own daily cap (<code>caps.foodPerProfileDaily</code>).</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
@@ -4655,7 +4655,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <div class="prow">
     <span class="p-name">kind<em class="p-req" title="required">required</em></span>
-    <span class="p-type">&quot;meal&quot; | &quot;label&quot; | &quot;suggest&quot;</span>
+    <span class="p-type">&quot;meal&quot; | &quot;label&quot; | &quot;suggest&quot; | &quot;product&quot; | &quot;reference&quot;</span>
     <span class="p-desc"></span>
   </div>
   <div class="prow">
@@ -4739,7 +4739,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <div class="ptab">
   <div class="prow rrow">
     <span class="r-code s2">200</span>
-    <span class="p-desc"><code>queued</code>/<code>running</code> (with <code>waitedMs</code> and <code>budgetMs</code>), <code>done</code> with the draft in <code>result</code>, or <code>failed</code> with a <code>code</code> (<code>restart</code> when the server no longer knows the job, e.g. after a restart).<span class="r-sig">{ state: &quot;queued&quot; | &quot;running&quot; | &quot;done&quot; | &quot;failed&quot;, kind: &quot;meal&quot; | &quot;label&quot; | &quot;suggest&quot;, result: object, code: string, waitedMs: integer, budgetMs: integer }</span></span>
+    <span class="p-desc"><code>queued</code>/<code>running</code> (with <code>waitedMs</code> and <code>budgetMs</code>), <code>done</code> with the draft in <code>result</code>, or <code>failed</code> with a <code>code</code> (<code>restart</code> when the server no longer knows the job, e.g. after a restart).<span class="r-sig">{ state: &quot;queued&quot; | &quot;running&quot; | &quot;done&quot; | &quot;failed&quot;, kind: &quot;meal&quot; | &quot;label&quot; | &quot;suggest&quot; | &quot;product&quot; | &quot;reference&quot;, result: object, code: string, waitedMs: integer, budgetMs: integer }</span></span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">401</span>
@@ -10047,6 +10047,11 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-name">c<em class="p-req" title="required">required</em></span>
     <span class="p-type">number</span>
     <span class="p-desc">Carbohydrate, g per 100 g.</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">partial</span>
+    <span class="p-type">boolean</span>
+    <span class="p-desc">At least one macro is missing in the source. Require manual review.</span>
   </div>
   <div class="prow">
     <span class="p-name">sv</span>

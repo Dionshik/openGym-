@@ -40,9 +40,11 @@ const r1 = n => Math.round(n * 10) / 10
 export function draftFromMeal(items, { generic = [], lang = 'en' } = {}) {
   return (Array.isArray(items) ? items : []).filter(it => it?.name && it?.per100 && it.grams > 0).map(it => {
     const own = { k: it.per100.k, p: it.per100.p, f: it.per100.f, c: it.per100.c }
-    const row = { ...(it.meal ? { meal: it.meal } : {}), n: it.name, g: it.grams, per100: own, ref: null, src: 'ai', conf: it.conf || 'low', fixed: !!it.per100.fixed }
+    const row = { ...(it.said ? { quote: it.said } : {}), ...(it.meal ? { meal: it.meal } : {}), n: it.name, g: it.grams, per100: own, ref: null, src: 'ai', conf: it.conf || 'low', fixed: !!it.per100.fixed }
     // The model's English name against the table's English names, then its local name against
     // the local ones — a match has to be on the food's own name in one language or the other.
+    // A generic translation of a branded product must not replace its label or estimate.
+    if (it.branded === true) return row
     const hit = tableMatch(it.en, generic, 'en') || tableMatch(it.name, generic, lang)
     if (!hit) return row
     // The table and the model within shouting distance: the same food, take the table. Far
